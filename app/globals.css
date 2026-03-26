@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  /* GoalCold core palette (dark-first) */
+  --color-surface: #0e0e0e;
+  --color-background: #0e0e0e;
+  --color-on-surface: #ffffff;
+  --color-on-background: #ffffff;
+
+  --color-primary: #8eff71;
+  --color-primary-container: #49b732;
+  --color-on-primary: #0d6100;
+  --color-on-primary-container: #032a00;
+
+  --color-secondary: #ff9800;
+  --color-on-secondary: #4a2800;
+
+  --color-outline: #767575;
+  --color-outline-variant: #484847;
+
+  --color-surface-container-lowest: #000000;
+  --color-surface-container-low: #131313;
+  --color-surface-container: #1a1919;
+  --color-surface-container-high: #201f1f;
+  --color-surface-container-highest: #262626;
+  --color-surface-variant: #262626;
+  --color-surface-bright: #2c2c2c;
+
+  --color-error: #ff7351;
+  --color-on-error: #450900;
+}
+
+@theme inline {
+  --color-surface: var(--color-surface);
+  --color-background: var(--color-background);
+  --color-on-surface: var(--color-on-surface);
+  --color-on-background: var(--color-on-background);
+
+  --color-primary: var(--color-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary: var(--color-on-primary);
+  --color-on-primary-container: var(--color-on-primary-container);
+
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
+  --color-surface-variant: var(--color-surface-variant);
+  --color-surface-bright: var(--color-surface-bright);
+
+  --color-error: var(--color-error);
+  --color-on-error: var(--color-on-error);
+
+  --font-headline: var(--font-headline);
+  --font-body: var(--font-body);
+  --font-label: var(--font-label);
+}
+
+/* Leaflet (maps) */
+@import "leaflet/dist/leaflet.css";
+
+body {
+  background: var(--color-background);
+  color: var(--color-on-background);
+  font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system,
+    Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+
+.stadium-glow {
+  box-shadow: 0 0 60px -15px rgba(142, 255, 113, 0.15);
+}
+
+.gradient-cta {
+  background: linear-gradient(135deg, #8eff71 0%, #49b732 100%);
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0.1;
+  }
+}

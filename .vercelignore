@@ -1,0 +1,13 @@
+.git
+.gitignore
+README.md
+README_ES.md
+DESIGN.md
+AGENTS.md
+CLAUDE.md
+*.md
+node_modules
+.next
+.env
+.env.*.local
+scripts/
