@@ -15,4 +15,3 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
 function deg2rad(v: number) {
   return (v * Math.PI) / 180;
 }
-

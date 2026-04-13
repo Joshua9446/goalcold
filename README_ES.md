@@ -1,8 +1,8 @@
-# 🎯 GoalCold
+# 🎯 GoalCall
 
 **Where can I go play football right now?**
 
-GoalCold es una plataforma web de descubrimiento en tiempo real para partidos de fútbol espontáneos en Madrid.
+GoalCall es una plataforma web de descubrimiento en tiempo real para partidos de fútbol espontáneos en Madrid.
 
 ---
 
@@ -65,7 +65,7 @@ npm run dev
 ## Arquitectura
 
 ```
-GoalCold/
+GoalCall/
 ├─ /app              → Next.js routes (auth, map, activity, profile)
 ├─ /components       → UI (MadridMapScreen, CourtMarker, etc)
 ├─ /hooks            → useSession, useGeolocation, useHeartbeat
@@ -125,7 +125,7 @@ vercel --prod   # Deploy
 
 ## Design System
 
-- **Logo**: Fútbol + "GOALCOLD" en verde neón (#8eff71)
+- **Logo**: Fútbol + "GOALCALL" en verde neón (#8eff71)
 - **Paleta**: Dark mode urbano ("Stadium Undercurrent")
 - **Animaciones**: Markers con pulso, transiciones suave
 - **Tipografía**: Headlines boldas, labels técnicas

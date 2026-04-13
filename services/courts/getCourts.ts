@@ -1,11 +1,11 @@
 "use client";
 
-import type { Court } from "@/services/db/types";
-import { supabaseBrowser } from "@/services/supabase/browser";
+import type { Court } from "@/types/court";
+import { supabaseBrowser } from "@/lib/supabase";
 
 let _cache: { at: number; courts: Court[] } | null = null;
 
-export async function fetchCourtsMadrid(): Promise<Court[]> {
+export async function getCourts(): Promise<Court[]> {
   const now = Date.now();
   if (_cache && now - _cache.at < 60_000) return _cache.courts;
 
@@ -20,4 +20,3 @@ export async function fetchCourtsMadrid(): Promise<Court[]> {
   _cache = { at: now, courts };
   return courts;
 }
-

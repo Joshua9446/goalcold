@@ -2,28 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ActivitySquare, MapPin, User, Users } from "lucide-react";
+import { NAV_LABELS } from "@/utils/constants";
+
+const ICONS = {
+  map: MapPin,
+  activity: ActivitySquare,
+  friends: Users,
+  profile: User,
+};
+
+type NavKey = keyof typeof ICONS;
 
 function Tab({
   href,
+  icon: Icon,
   label,
   active,
-  children,
 }: {
   href: string;
+  icon: React.ComponentType<{ size: number; className?: string }>;
   label: string;
   active: boolean;
-  children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
-      className={
-        "flex flex-col items-center justify-center transition-all " +
-        (active ? "text-primary font-bold brightness-125" : "text-outline hover:text-primary")
-      }
+      className={`flex min-w-[64px] flex-col items-center justify-center gap-1 rounded-2xl px-3 py-2 transition-all duration-200 ${
+        active
+          ? "bg-primary text-on-primary shadow-[0_0_32px_-12px_rgba(142,255,113,0.8)]"
+          : "text-on-surface-variant hover:bg-surface-container hover:text-primary"
+      }`}
     >
-      {children}
-      <span className="font-label text-[10px] uppercase tracking-widest mt-1">
+      <Icon size={22} />
+      <span className="font-label text-[10px] font-bold uppercase tracking-wider">
         {label}
       </span>
     </Link>
@@ -32,36 +44,29 @@ function Tab({
 
 export function BottomNav() {
   const pathname = usePathname();
-  const onMap = pathname.startsWith("/map");
-  const onActivity = pathname.startsWith("/activity");
-  const onProfile = pathname.startsWith("/profile");
+
+  const isActive = (route: NavKey) => pathname.startsWith(`/${route}`);
+
+  const navItems: { route: NavKey; icon: NavKey }[] = [
+    { route: "map", icon: "map" },
+    { route: "activity", icon: "activity" },
+    { route: "friends", icon: "friends" },
+    { route: "profile", icon: "profile" },
+  ];
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-2 bg-surface/70 backdrop-blur-xl shadow-[0_-4px_40px_-5px_rgba(142,255,113,0.12)]">
-      <Tab href="/map" label="Mapa" active={onMap}>
-        <span className="text-2xl leading-none">{onMap ? "▣" : "▢"}</span>
-      </Tab>
-
-      <Tab href="/activity" label="Actividad" active={onActivity}>
-        <span className="text-2xl leading-none">{onActivity ? "⚡" : "⟡"}</span>
-      </Tab>
-
-      <Link
-        href="/map"
-        className="flex flex-col items-center justify-center -mt-8 text-outline hover:text-primary transition-all"
-      >
-        <div className="bg-surface-container-high w-14 h-14 flex items-center justify-center border-t-2 border-primary hover:bg-primary transition-colors">
-          <span className="text-3xl leading-none">＋</span>
-        </div>
-        <span className="font-label text-[10px] uppercase tracking-widest mt-1">
-          Jugar
-        </span>
-      </Link>
-
-      <Tab href="/profile" label="Perfil" active={onProfile}>
-        <span className="text-2xl leading-none">{onProfile ? "◉" : "○"}</span>
-      </Tab>
+    <nav className="fixed bottom-0 left-0 z-50 w-full px-3 pb-3">
+      <div className="stadium-panel mx-auto flex max-w-xl items-center justify-around rounded-[26px] px-2 py-2 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]">
+        {navItems.map(({ route, icon }) => (
+          <Tab
+            key={route}
+            href={`/${route}`}
+            icon={ICONS[icon]}
+            label={NAV_LABELS[route]}
+            active={isActive(route)}
+          />
+        ))}
+      </div>
     </nav>
   );
 }
-

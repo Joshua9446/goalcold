@@ -1,4 +1,4 @@
-## GoalCold (MVP)
+## GoalCall (MVP)
 
 Real-time discovery platform for spontaneous football matches in **Madrid**.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { supabaseBrowser } from "@/services/supabase/browser";
+import { supabaseBrowser } from "@/lib/supabase";
 
 export async function ensureUserProfile() {
   const supabase = supabaseBrowser();
@@ -36,4 +36,3 @@ export async function ensureUserProfile() {
   if (error) throw error;
   return data;
 }
-

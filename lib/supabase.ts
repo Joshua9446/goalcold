@@ -31,4 +31,3 @@ export function supabaseBrowser(): SupabaseClient {
 
   return _client;
 }
-

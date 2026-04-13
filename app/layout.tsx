@@ -1,28 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Lexend, Space_Grotesk } from "next/font/google";
+import { ToastProvider } from "@/contexts/ToastContext";
+import { ToastContainer } from "@/components/shell/ToastContainer";
 import "./globals.css";
 
-const fontHeadline = Space_Grotesk({
-  variable: "--font-headline",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const fontBody = Inter({
-  variable: "--font-body",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const fontLabel = Lexend({
-  variable: "--font-label",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "GoalCold",
+  title: "GoalCall",
   description: "Where can I go play football right now?",
+  icons: {
+    icon: [
+      { url: "/Logo.svg", sizes: "32x32", type: "image/svg+xml" },
+      { url: "/Logo.svg", sizes: "64x64", type: "image/svg+xml" },
+      { url: "/Logo.svg", sizes: "180x180", type: "image/svg+xml" },
+    ],
+    apple: "/Logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -31,12 +22,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="es"
-      className={`${fontHeadline.variable} ${fontBody.variable} ${fontLabel.variable} dark h-full antialiased`}
-    >
+    <html lang="es" className="dark h-full antialiased">
       <body className="min-h-full flex flex-col selection:bg-primary selection:text-on-primary-container">
-        {children}
+        <ToastProvider>
+          {children}
+          <ToastContainer />
+        </ToastProvider>
       </body>
     </html>
   );

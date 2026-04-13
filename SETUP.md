@@ -1,4 +1,4 @@
-# 🎯 GoalCold MVP - Setup & Deployment Guide
+# 🎯 GoalCall MVP - Setup & Deployment Guide
 
 ## Inicio Rápido
 
@@ -123,7 +123,7 @@ SUPABASE_SERVICE_ROLE_KEY (solo para builds/scripts)
 ### 4. Actualiza Google OAuth
 En [Google Cloud Console](https://console.cloud.google.com/):
 - Añade tu dominio Vercel a URIs autorizados
-- Ejemplo: `https://goalcold-prod.vercel.app/auth/callback`
+- Ejemplo: `https://goalcall-prod.vercel.app/auth/callback`
 
 ### 5. Deploy
 ```bash
@@ -133,7 +133,7 @@ vercel --prod
 ## Arquitectura
 
 ```
-goalcold/
+goalcall/
 ├── app/                    # Next.js rutas y layouts
 │   ├── (auth)/            # Rutas sin auth (login)
 │   ├── (main)/            # Rutas protegidas (map, activity, profile)
@@ -164,7 +164,7 @@ goalcold/
 
 ## Datos en Tiempo Real
 
-GoalCold usa **Supabase Realtime**:
+GoalCall usa **Supabase Realtime**:
 
 1. **Escuchas en`plans`**: Cada vez que alguien entra/sale, todos los usuarios actualizan
 2. **Heartbeat**: Cliente envía `last_seen` cada 3 minutos

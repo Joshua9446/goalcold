@@ -1,7 +1,12 @@
 "use client";
 
-import type { CourtStats } from "@/services/db/types";
-import { supabaseBrowser } from "@/services/supabase/browser";
+import {
+  ACTIVE_WINDOW_MINUTES,
+  HOT_COURT_THRESHOLD,
+  HOT_COURT_WINDOW_MINUTES,
+} from "@/utils/constants";
+import type { CourtStats } from "@/types/stats";
+import { supabaseBrowser } from "@/lib/supabase";
 
 export type ArrivalChoice = "now" | "in_30" | "in_60" | "later";
 
@@ -13,14 +18,14 @@ export function arrivalChoiceToEta(choice: ArrivalChoice): Date {
   return new Date(base + 3 * 60 * 60 * 1000);
 }
 
-export async function fetchCourtStats(options?: {
+export async function getCourtStats(options?: {
   activeMinutes?: number;
   hotWindowMinutes?: number;
   hotThreshold?: number;
 }): Promise<Record<string, CourtStats>> {
-  const activeMinutes = options?.activeMinutes ?? 10;
-  const hotWindowMinutes = options?.hotWindowMinutes ?? 15;
-  const hotThreshold = options?.hotThreshold ?? 6;
+  const activeMinutes = options?.activeMinutes ?? ACTIVE_WINDOW_MINUTES;
+  const hotWindowMinutes = options?.hotWindowMinutes ?? HOT_COURT_WINDOW_MINUTES;
+  const hotThreshold = options?.hotThreshold ?? HOT_COURT_THRESHOLD;
 
   const supabase = supabaseBrowser();
   const activeSince = new Date(Date.now() - activeMinutes * 60 * 1000).toISOString();
@@ -96,7 +101,7 @@ export async function fetchCourtStats(options?: {
   return out;
 }
 
-export async function upsertMyPlan(params: {
+export async function createPlan(params: {
   courtId: string;
   choice: ArrivalChoice;
 }) {
@@ -128,23 +133,3 @@ export async function upsertMyPlan(params: {
   if (error) throw error;
   return data;
 }
-
-export async function heartbeatMyPlan() {
-  const supabase = supabaseBrowser();
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser();
-  if (userErr) throw userErr;
-  if (!user) return;
-
-  const now = new Date().toISOString();
-
-  const { error } = await supabase
-    .from("plans")
-    .update({ last_seen: now })
-    .eq("user_id", user.id);
-
-  if (error) throw error;
-}
-

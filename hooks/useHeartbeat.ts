@@ -1,6 +1,7 @@
 "use client";
 
-import { heartbeatMyPlan } from "@/services/plans";
+import { HEARTBEAT_INTERVAL_MS } from "@/utils/constants";
+import { updateHeartbeat } from "@/services/plans";
 import { useEffect } from "react";
 
 export function useHeartbeat(enabled: boolean) {
@@ -9,14 +10,14 @@ export function useHeartbeat(enabled: boolean) {
 
     let stopped = false;
     const tick = () => {
-      heartbeatMyPlan().catch((e) => console.warn("heartbeat failed", e));
+      updateHeartbeat().catch((e) => console.warn("heartbeat failed", e));
     };
 
     tick();
     const id = setInterval(() => {
       if (stopped) return;
       tick();
-    }, 3 * 60 * 1000);
+    }, HEARTBEAT_INTERVAL_MS);
 
     return () => {
       stopped = true;

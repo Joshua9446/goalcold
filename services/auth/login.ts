@@ -1,6 +1,6 @@
 "use client";
 
-import { supabaseBrowser } from "@/services/supabase/browser";
+import { supabaseBrowser } from "@/lib/supabase";
 
 export async function signInWithGoogle() {
   const supabase = supabaseBrowser();
@@ -29,36 +29,18 @@ export async function signUpWithEmail(params: {
   password: string;
   name: string;
   age: number;
+  district?: string;
 }) {
   const supabase = supabaseBrowser();
-  const { email, password, name, age } = params;
+  const { email, password, name, age, district } = params;
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { name, age },
+      data: { name, age, district },
     },
   });
   if (error) throw error;
   return data;
 }
-
-export async function signOut() {
-  const supabase = supabaseBrowser();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
-}
-
-export async function getCurrentUser() {
-  const supabase = supabaseBrowser();
-  const { data } = await supabase.auth.getUser();
-  return data?.user;
-}
-
-export async function getCurrentSession() {
-  const supabase = supabaseBrowser();
-  const { data } = await supabase.auth.getSession();
-  return data?.session;
-}
-

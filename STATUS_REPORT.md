@@ -1,4 +1,4 @@
-# 🚀 GoalCold MVP - Status Report
+# 🚀 GoalCall MVP - Status Report
 
 **Fecha**: 26 de Marzo 2026
 **Estado**: ✅ COMPLETAMENTE FUNCIONAL
@@ -8,7 +8,7 @@
 
 ## 📊 Resumen Ejecutivo
 
-GoalCold MVP está **100% construido, compilado, probado e importado con datos reales**.
+GoalCall MVP está **100% construido, compilado, probado e importado con datos reales**.
 
 ### Números
 - **1,304 pistas** importadas desde OpenStreetMap

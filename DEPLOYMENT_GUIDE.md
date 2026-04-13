@@ -1,8 +1,8 @@
-# 🚀 GoalCold MVP - Deployment Guide
+# 🚀 GoalCall MVP - Deployment Guide
 
 ## Status ✅
 
-The GoalCold MVP is **fully built and ready for deployment**.
+The GoalCall MVP is **fully built and ready for deployment**.
 
 All code is production-ready:
 - ✅ **1,304 courts** imported from OpenStreetMap
@@ -32,7 +32,7 @@ npx vercel@latest deploy --prod --scope joshua9446s-projects
 
 1. Go to: https://vercel.com/dashboard
 2. Connect repository or import project
-3. Select **goalcold-football** project
+3. Select **goalcall-football** project
 4. Click "Deploy"
 5. Add environment variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
@@ -46,10 +46,10 @@ npx vercel@latest deploy --prod --scope joshua9446s-projects
 # Initialize git (if not already)
 git init
 git add .
-git commit -m "Initial GoalCold MVP commit"
+git commit -m "Initial GoalCall MVP commit"
 
 # Add remote and push
-git remote add origin https://github.com/YOUR_USERNAME/goalcold.git
+git remote add origin https://github.com/YOUR_USERNAME/goalcall.git
 git branch -M main
 git push -u origin main
 ```
@@ -86,7 +86,7 @@ Opens at: `http://localhost:3000`
 
 ## Vercel Project Info
 
-- **Project Name:** goalcold-football
+- **Project Name:** goalcall-football
 - **Project ID:** prj_a4oyoqtm8Y3Jav7DYPZ54oj6D4UG
 - **Owner:** joshua9446's projects
 - **Build:** `npm run build`

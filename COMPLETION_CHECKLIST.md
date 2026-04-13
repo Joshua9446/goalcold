@@ -1,4 +1,4 @@
-# ✅ GoalCold MVP - Final Checklist
+# ✅ GoalCall MVP - Final Checklist
 
 ## Configuración ✓
 - [x] Variables de entorno (.env.local) configuradas

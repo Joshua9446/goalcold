@@ -1,6 +1,6 @@
 "use client";
 
-import { supabaseBrowser } from "@/services/supabase/browser";
+import { supabaseBrowser } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 

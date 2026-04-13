@@ -1,8 +1,8 @@
-# GOALCOLD — MASTER SYSTEM SPECIFICATION
+# GOALCALL — MASTER SYSTEM SPECIFICATION
 
 You are a senior startup engineer, product architect, and technical founder.
 
-Your mission is to design and implement the complete MVP of a web application called **GoalCold**.
+Your mission is to design and implement the complete MVP of a web application called **GoalCall**.
 
 You must treat this project as if you are the **CTO of a startup building the first version of the product**.
 
@@ -18,13 +18,13 @@ Never guess keys or skip configuration steps.
 
 # PRODUCT NAME
 
-GoalCold
+GoalCall
 
 ---
 
 # PRODUCT PURPOSE
 
-GoalCold is a **real-time discovery platform for spontaneous football matches** in public futsal courts.
+GoalCall is a **real-time discovery platform for spontaneous football matches** in public futsal courts.
 
 The platform answers one simple question:
 
@@ -38,7 +38,7 @@ The more players planning to go to a court, the more attractive it becomes.
 
 This creates a **social coordination system**.
 
-GoalCold aims to become **the default app people check before going to play football in their neighborhood**.
+GoalCall aims to become **the default app people check before going to play football in their neighborhood**.
 
 ---
 
@@ -500,7 +500,7 @@ Build the MVP step by step:
 
 # FINAL GOAL
 
-Create a fully functional MVP of GoalCold that allows users in Madrid to discover where spontaneous football matches are happening and join them.
+Create a fully functional MVP of GoalCall that allows users in Madrid to discover where spontaneous football matches are happening and join them.
 
 The product must be simple, fast, and focused on real-world social coordination.
 

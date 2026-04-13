@@ -1,7 +1,7 @@
 #!/bin/bash
-# GoalCold Quick Start
+# GoalCall Quick Start
 
-echo "🎯 GoalCold MVP - Quick Start"
+echo "🎯 GoalCall MVP - Quick Start"
 echo ""
 
 # Step 1: Dependencies
