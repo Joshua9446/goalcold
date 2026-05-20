@@ -28,14 +28,23 @@ function Tab({
   return (
     <Link
       href={href}
-      className={`flex min-w-[64px] flex-col items-center justify-center gap-1 rounded-2xl px-3 py-2 transition-all duration-200 ${
+      className={`group relative flex flex-1 flex-col items-center justify-center gap-1 px-2 py-3 transition-colors duration-200 ${
         active
-          ? "bg-primary text-on-primary shadow-[0_0_32px_-12px_rgba(142,255,113,0.8)]"
-          : "text-on-surface-variant hover:bg-surface-container hover:text-primary"
+          ? "text-primary"
+          : "text-on-surface-variant hover:text-on-surface"
       }`}
     >
-      <Icon size={22} />
-      <span className="font-label text-[10px] font-bold uppercase tracking-wider">
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-4 top-0 h-[2px] bg-primary transition-opacity duration-200 ${
+          active ? "opacity-100 shadow-[0_0_18px_rgba(142,255,113,0.9)]" : "opacity-0"
+        }`}
+      />
+      <Icon
+        size={22}
+        className={active ? "drop-shadow-[0_0_10px_rgba(142,255,113,0.65)]" : ""}
+      />
+      <span className="font-label text-[10px] font-bold uppercase tracking-[0.14em]">
         {label}
       </span>
     </Link>
@@ -55,8 +64,8 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 z-50 w-full px-3 pb-3">
-      <div className="stadium-panel mx-auto flex max-w-xl items-center justify-around rounded-[26px] px-2 py-2 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-white/5 bg-[rgba(14,14,14,0.88)] backdrop-blur-xl shadow-[0_-20px_50px_-30px_rgba(0,0,0,0.95)] [padding-bottom:env(safe-area-inset-bottom)]">
+      <div className="flex items-stretch justify-around">
         {navItems.map(({ route, icon }) => (
           <Tab
             key={route}

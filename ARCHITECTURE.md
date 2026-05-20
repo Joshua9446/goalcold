@@ -1,351 +1,265 @@
-/**
-* GoalCall - Refactored Architecture Guide
- * 
-* This document describes the clean, scalable architecture of the GoalCall MVP.
- */
+# GoalCall Architecture
 
-# 📐 GoalCall Architecture
+Live reference for the GoalCall MVP. Keep this file in sync with the actual codebase.
+
+---
 
 ## Folder Structure
 
 ```
 goalcall/
-├── app/                           # Next.js routes & page structure
+├── app/                              Next.js App Router routes & page structure
 │   ├── (auth)/
 │   │   └── login/
-│   ├── (main)/
-│   │   ├── map/
-│   │   ├── activity/
-│   │   ├── profile/
-│   │   └── friends/
-│   ├── layout.tsx                 # Root layout
-│   └── page.tsx                   # Root redirect
+│   │       └── page.tsx
+│   ├── (main)/                       AuthGate-protected route group
+│   │   ├── layout.tsx                Shell (TopBar, BottomNav, AuthGate)
+│   │   ├── map/page.tsx
+│   │   ├── activity/page.tsx
+│   │   ├── profile/page.tsx
+│   │   ├── profile/edit/page.tsx
+│   │   └── friends/page.tsx
+│   ├── layout.tsx                    Root layout (Toast provider, metadata)
+│   ├── page.tsx                      Root → /map redirect
+│   └── globals.css                   Tailwind v4 + design tokens
 │
-├── components/                    # React UI components (organized by feature)
-│   ├── common/                    # 🔄 Reusable UI components (NEW)
-│   │   ├── CourtCard.tsx          # Reusable court display card
-│   │   ├── ErrorBoundary.tsx      # Error catching boundary
-│   │   └── LoadingState.tsx       # Loading & empty states
+├── components/
+│   ├── common/                       Reusable UI primitives
+│   │   ├── CourtCard.tsx
+│   │   ├── ErrorBoundary.tsx
+│   │   ├── LoadingState.tsx
+│   │   └── SkeletonLoaders.tsx
 │   │
-│   ├── map/                       # Map & court discovery
-│   │   ├── MadridMapScreen.tsx    # Main interactive map
-│   │   ├── CourtMarker.tsx        # Leaflet marker component
-│   │   ├── CourtDetailSheet.tsx   # Court detail bottom panel
-│   │   ├── VoyAJugarButton.tsx    # "I'm going to play" button
-│   │   └── NearbyRadarPanel.tsx   # Nearby courts overlay
+│   ├── map/                          Map & court discovery
+│   │   ├── MadridMapScreen.tsx       Main interactive map (Leaflet host)
+│   │   ├── CourtMarker.tsx           Activity-aware marker
+│   │   ├── CourtDetailSheet.tsx      Court bottom sheet + Voy a jugar
+│   │   ├── NearbyRadarPanel.tsx      Geolocation-based nearby list
+│   │   ├── MapFiltersPanel.tsx       Filter by activity/district/distance
+│   │   └── PremiumMapLoader.tsx      Premium loading state
 │   │
-│   ├── activity/                  # Trending & activity view
-│   │   └── ActivityScreen.tsx     # Trending courts by players
+│   ├── activity/
+│   │   └── ActivityScreen.tsx        Trending courts by player count
 │   │
-│   ├── auth/                      # Authentication
-│   │   ├── AuthPanel.tsx          # Login/register form
-│   │   └── AuthGate.tsx           # Auth state wrapper
+│   ├── auth/
+│   │   ├── AuthPanel.tsx             Login/signup form
+│   │   └── AuthGate.tsx              Redirects to /login if unauthenticated
 │   │
-│   ├── profile/                   # User profile
-│   │   ├── ProfileScreen.tsx      # View user stats
-│   │   └── EditProfileScreen.tsx  # Edit profile info
+│   ├── profile/
+│   │   ├── ProfileScreen.tsx
+│   │   └── EditProfileScreen.tsx
 │   │
-│   ├── friends/                   # Social features
-│   │   └── FriendsListScreen.tsx  # Friend list view
+│   ├── friends/
+│   │   └── FriendsListScreen.tsx
 │   │
-│   └── shell/                     # App chrome
-│       ├── BottomNav.tsx          # Tab navigation
-│       └── TopBar.tsx             # Header bar
+│   ├── search/
+│   │   └── SearchPlayersScreen.tsx
+│   │
+│   ├── gamification/
+│   │   ├── RankingsPanel.tsx
+│   │   └── StreakCard.tsx
+│   │
+│   └── shell/
+│       ├── TopBar.tsx
+│       ├── BottomNav.tsx             Mapa / Actividad / Amigos / Perfil
+│       └── ToastContainer.tsx
 │
-├── services/                      # 📡 Business logic & API calls
-│   ├── auth.ts                    # Auth service (login, signup)
-│   ├── courts.ts                  # Court data service
-│   ├── plans.ts                   # Player plans & check-ins
-│   ├── users.ts                   # User profile service
-│   ├── db/
-│   │   └── types.ts               # TypeScript types for entities
-│   └── supabase/
-│       └── browser.ts             # Supabase client singleton
+├── contexts/
+│   └── ToastContext.tsx              Global toast provider
 │
-├── hooks/                         # 🪝 Custom React hooks
-│   ├── useSession.ts              # Auth session state
-│   ├── useGeolocation.ts          # Browser geolocation
-│   └── useHeartbeat.ts            # Player presence heartbeat
+├── hooks/
+│   ├── useSession.ts                 Supabase auth session
+│   ├── useCourts.ts                  Fetch + cache courts
+│   ├── usePlans.ts                   Plans + realtime subscription
+│   ├── useGeolocation.ts             Browser geolocation
+│   ├── useHeartbeat.ts               3-min heartbeat to keep plan active
+│   ├── useMapFilters.ts              Local map filter state
+│   ├── useRankings.ts                Gamification leaderboard
+│   ├── useStreaks.ts                 Gamification streak data
+│   └── useToast.ts                   Toast helpers
 │
-├── utils/                         # 🧰 Utility functions
-│   ├── constants.ts               # ⭐ NEW: All config values centralized
-│   ├── activity.ts                # Activity level calculations
-│   └── geo.ts                     # Geolocation helpers
+├── services/                         All Supabase access lives here
+│   ├── index.ts
+│   ├── auth/                         login.ts, session.ts, index.ts
+│   ├── courts/                       getCourts.ts, index.ts
+│   ├── plans/                        heartbeat.ts, stats.ts, index.ts
+│   ├── users/                        ensureProfile.ts, index.ts
+│   └── gamification/                 rankings.ts, streaks.ts, index.ts
 │
-├── public/                        # Static assets
+├── lib/
+│   └── supabase.ts                   Supabase browser client
 │
-└── scripts/                       # 📊 Data import & admin scripts
-    └── importCourtsMadrid.ts      # OSM court importer
+├── types/                            TypeScript types
+│   ├── court.ts
+│   ├── plan.ts
+│   ├── user.ts
+│   ├── stats.ts
+│   └── index.ts
+│
+├── utils/
+│   ├── constants.ts                  All magic numbers + activity thresholds
+│   ├── activity/                     level.ts, index.ts
+│   └── geo/                          distance.ts (Haversine), index.ts
+│
+├── scripts/
+│   ├── supabase.sql                  Core schema (users, courts, plans + RLS + realtime)
+│   ├── migration_gamification.sql    Adds streak/check-in columns + achievements
+│   ├── supabase_gamification_fix.sql Patches for the gamification migration
+│   └── importCourtsMadrid.ts         Overpass → Supabase import (tsx)
+│
+├── skills/                           Agent skill prompts
+│   ├── map_design.md
+│   └── frontend_design.md
+│
+├── public/                           Static assets (Logo.svg, etc.)
+│
+├── AGENTS.md                         System specification (master)
+├── CLAUDE.md                         → @AGENTS.md (loader)
+├── ARCHITECTURE.md                   This file
+├── DESIGN.md                         "Stadium Undercurrent" design system
+├── GROWTH_ROADMAP.md                 Growth strategy
+├── GROWTH_EXECUTIVE_SUMMARY.md       Growth summary
+├── README.md / README_ES.md          Project intro
+└── SETUP.md                          Setup & deploy
 ```
 
-## Core Principles
+---
 
-### 1. **Single Responsibility**
-Each file/component has ONE clear job:
-- **Components**: Render UI only
-- **Services**: Business logic & API calls
-- **Hooks**: State management & side effects
-- **Utils**: Pure functions & calculations
+## Routing
 
-### 2. **Separation of Concerns**
-```
-UI Layer (Components)
-    ↓ imports from
-Business Logic Layer (Services)
-    ↓ imports from
-Data Layer (Supabase + Types)
-```
+Next.js App Router with two **route groups**:
 
-### 3. **Centralized Configuration**
-All magic numbers & settings in `/utils/constants.ts`:
-- Heartbeat intervals
-- Activity thresholds
-- Map coordinates
-- Display limits
-- etc.
+- `(auth)/` — public. Currently only `/login`.
+- `(main)/` — wrapped in `AuthGate`. Owns the persistent shell (`TopBar`, `BottomNav`). Routes:
+  - `/map` — interactive map (default landing)
+  - `/activity` — trending courts
+  - `/profile` and `/profile/edit`
+  - `/friends`
 
-No hardcoded values scattered through code!
+Root `/` redirects to `/map`.
 
-### 4. **Reusable Components**
-New `/components/common/` folder for:
-- `CourtCard` - Used in Activity screen & Radar panel (3 variants!)
-- `ErrorBoundary` - Catches render errors
-- `LoadingState` - Loading, empty, error states
-
-## Key Files Explained
-
-### `utils/constants.ts` ⭐
-**Purpose**: Single source of truth for all configuration
-
-**Import it when**:
-- You need heartbeat timing
-- Activity level thresholds
-- Map defaults
-- Display counts
-
-**Example**:
-```ts
-import { HEARTBEAT_INTERVAL_MS, ACTIVITY_DISPLAY_COUNT_INITIAL } from "@/utils/constants";
-```
-
-### `services/` Folder
-**Purpose**: All API calls & business logic
-
-**Never put this logic in components!**
-
-**Example service call**:
-```ts
-// ❌ BAD - In component
-const stats = await supabase.from("plans").select("*");
-
-// ✅ GOOD - In service
-export async function fetchCourtStats() { 
-  return supabase.from("plans").select("*");
-}
-// Then in component:
-import { fetchCourtStats } from "@/services/plans";
-const stats = await fetchCourtStats();
-```
-
-### `components/common/` Folder
-**Purpose**: Reusable UI components not tied to specific pages
-
-**Examples**:
-- `CourtCard.tsx` - Display court info (used 3+ places)
-- `ErrorBoundary.tsx` - Catch errors globally
-- `LoadingState.tsx` - Consistent loading UI
-
-### `hooks/` Folder
-**Purpose**: Custom React logic that multiple components share
-
-**Examples**:
-- `useSession` - Current user auth
-- `useGeolocation` - Browser location
-- `useHeartbeat` - Keep-alive for presence
+---
 
 ## Data Flow
 
-### Get Court List + Stats
 ```
-Component
-  ↓ imports from
-services/courts.ts → fetchCourtsMadrid()
-  ↓ imports from
-services/supabase/browser.ts → supabaseBrowser()
-  ↓ imports from
-utils/constants.ts → COURT_CACHE_TTL_MS
-  ↓ calls
-Supabase DB
-```
-
-### User Checks In
-```
-Component (MadridMapScreen)
-  ↓ calls
-services/plans.ts → upsertMyPlan()
-  ↓ calls
-services/supabase/browser.ts
-  ↓ calls
-Supabase DB
-  ↓ triggers realtime
-Supabase Channel
-  ↓ notifies
-Component → refreshStats()
+User action (UI)
+    │
+    ▼
+Hook (hooks/use*.ts)  ← React state, loading/error, side effects
+    │
+    ▼
+Service (services/<feature>/) ← Supabase queries/mutations only
+    │
+    ▼
+Supabase (Postgres + Realtime + Auth)
 ```
 
-## Performance Optimizations
+- **Components** never call Supabase directly — they consume hooks.
+- **Hooks** call **services**.
+- **Services** are the only place that knows about Supabase schema.
 
-### ✅ Implemented
-- **Cached court queries**: 60s in-memory cache (courts.ts)
-- **Marker clustering**: ReactLeafletCluster
-- **Dynamic imports**: SSR disabled for map
-- **Heartbeat throttling**: 3-minute intervals
-- **Auto-logout**: 10-minute inactivity timeout
+Realtime is layered on top: `usePlans` subscribes to `public.plans` changes and updates the local store so every connected client sees court counts shift in real time.
 
-### 🚀 Future Improvements
-- Pagination on large court lists
-- Server-side aggregation (edge functions)
-- Image optimization (profile pictures)
-- Offline support (Service Worker)
-- Database query optimization
+---
 
-## Testing Architecture
+## Configuration
 
+Magic numbers — heartbeat interval, activity thresholds, color palette, map center/zoom, nearby radius, toast duration, hot-court threshold — all live in [utils/constants.ts](utils/constants.ts). When in doubt, add a constant there rather than hardcoding.
+
+---
+
+## Database
+
+Source of truth: [scripts/supabase.sql](scripts/supabase.sql) + [scripts/migration_gamification.sql](scripts/migration_gamification.sql).
+
+### Tables
+
+**`users`** (synced from `auth.users` via `handle_new_auth_user` trigger)
 ```
-__tests__/
-├── services/
-│   ├── auth.test.ts
-│   └── plans.test.ts
-├── utils/
-│   ├── activity.test.ts
-│   └── geo.test.ts
-└── hooks/
-    └── useHeartbeat.test.ts
-```
-
-Each service/hook should have unit tests.
-
-## TypeScript Conventions
-
-**Types location** (`services/db/types.ts`):
-```ts
-export interface Court {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  district?: string;
-}
-
-export interface CourtStats {
-  court_id: string;
-  players_going: number;
-  avg_age: number | null;
-  peak_eta: string | null;
-  hot: boolean;
-}
-
-export interface Plan {
-  id: string;
-  user_id: string;
-  court_id: string;
-  arrival_time: string;
-  created_at: string;
-  last_seen: string;
-}
+id uuid pk (= auth.users.id)
+name text
+email text unique
+age int
+created_at timestamptz
+-- gamification columns (migration):
+total_check_ins int
+current_streak int
+longest_streak int
+last_check_in_date date
 ```
 
-**Import types**:
-```ts
-import type { Court, CourtStats } from "@/services/db/types";
+**`courts`**
+```
+id text pk (OSM id)
+name text
+latitude double precision
+longitude double precision
+district text
+created_at timestamptz
 ```
 
-## Best Practices Enforced
+**`plans`** — one active plan per user (`unique (user_id)`)
+```
+id uuid pk
+user_id uuid fk users
+court_id text fk courts
+arrival_time timestamptz
+created_at timestamptz
+last_seen timestamptz
+```
 
-### ✅ DO
-- Keep components < 200 lines
-- Import from services, not Supabase directly
-- Use constants instead of magic numbers
-- Export reusable functions from utils
-- Handle errors explicitly (don't silently fail)
-- Use TypeScript types strictly
+Indexes: `plans (last_seen desc)`, `plans (court_id)`.
 
-### ❌ DON'T
-- Fetch data in render logic
-- Import Supabase client directly (use browser.ts)
-- Hardcode config values
-- Create massive 400+ line components
-- Silently catch errors (`console.warn` only for non-critical)
-- Create duplicate logic
+### Realtime
 
-## Adding New Features
+`alter publication supabase_realtime add table public.plans;`
 
-**Example: Add "favorites" feature**
+### RLS (summary)
 
-1. **Create database table** (migration)
-   ```sql
-   CREATE TABLE favorites (
-     user_id UUID,
-     court_id UUID,
-     PRIMARY KEY (user_id, court_id)
-   );
-   ```
+- `courts` — anyone can read.
+- `users` — authenticated read; only owner can insert/update their row.
+- `plans` — authenticated read all (needed for live counts); only owner can write their row.
 
-2. **Add types** (`services/db/types.ts`)
-   ```ts
-   export interface Favorite {
-     user_id: string;
-     court_id: string;
-   }
-   ```
+---
 
-3. **Create service** (`services/favorites.ts`)
-   ```ts
-   export async function toggleFavorite(courtId: string) { }
-   export async function getFavorites() { }
-   ```
+## Authentication
 
-4. **Add constants if needed** (`utils/constants.ts`)
-   ```ts
-   export const MAX_FAVORITES = 50;
-   ```
+- Supabase Auth: Google OAuth + email/password.
+- `AuthGate` wraps the `(main)` route group, redirecting unauthenticated users to `/login`.
+- On first login, the `handle_new_auth_user` trigger inserts a row into `public.users` (name from OAuth metadata or email prefix).
+- Client uses `lib/supabase.ts`; `useSession` exposes the current user.
 
-5. **Add hook if reused** (`hooks/useFavorites.ts`)
-   ```ts
-   export function useFavorites() {
-     // State + calls to service
-   }
-   ```
+---
 
-6. **Create UI component** (`components/common/FavoriteButton.tsx`)
-   ```ts
-   export function FavoriteButton({ court }: Props) {
-     const { favorites, toggle } = useFavorites();
-   }
-   ```
+## Real-time Presence Model
 
-7. **Use in page**
-   ```ts
-   import { FavoriteButton } from "@/components/common/FavoriteButton";
-   export function CourtDetail() {
-     return <FavoriteButton court={court} />;
-   }
-   ```
+- A user has at most one row in `plans` (enforced by `unique (user_id)`).
+- `useHeartbeat` updates `last_seen` every 3 min (`HEARTBEAT_INTERVAL_MS`).
+- A plan is "active" while `last_seen > now() - 10 min` (`PLAYER_INACTIVE_AFTER_MS`).
+- Activity counts and avg age are computed against active plans only.
+- "Hot court" = ≥ `HOT_COURT_THRESHOLD` (6) new plans in the last `HOT_COURT_WINDOW_MINUTES` (15).
 
-## Deployment Checklist
+---
 
-- [ ] All constants are in `utils/constants.ts`
-- [ ] No hardcoded API keys in code (use .env.local)
-- [ ] All Supabase calls go through services
-- [ ] Components are < 200 lines  
-- [ ] Errors are logged (not silent)
-- [ ] TypeScript compiles with no errors
-- [ ] ESLint passes
-- [ ] Build succeeds: `npm run build`
+## Design System
 
-## Related Documentation
+See [DESIGN.md](DESIGN.md) for the full "Stadium Undercurrent" system:
 
-- [Full AGENTS.md specification](../AGENTS.md)
-- [Setup guide](../SETUP.md)
-- [Database schema](../scripts/supabase.sql)
-- [API types](./services/db/types.ts)
+- Dark base `#0e0e0e` (`surface`)
+- Tonal layering — no 1 px borders for sectioning
+- Pitch Green `#8eff71` primary accent
+- Warm-Up Orange accents
+- 0px corner radius — rigid brutalism
+- Space Grotesk (display) / Inter (body) / Lexend (technical)
+- Glassmorphism for bottom sheets and floating overlays
+
+---
+
+## Build & Deploy
+
+- **Dev:** `npm run dev` (Next dev server on `:3000`)
+- **Build:** `npm run build`
+- **Import courts:** `npm run import:madrid` (requires `SUPABASE_SERVICE_ROLE_KEY`)
+- **Lint:** `npm run lint`
+- **Deploy:** Vercel — see [SETUP.md](SETUP.md).

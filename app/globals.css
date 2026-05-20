@@ -103,18 +103,86 @@ body::before {
   background: linear-gradient(135deg, #8eff71 0%, #49b732 100%);
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(0.9);
-    opacity: 0.1;
+/* ─────────────────────────────────────────────────────────────
+   Primary CTA — "Voy a jugar"
+   Neon green gradient + pulsing stadium glow. The eye should land
+   on this button before anything else in the sheet.
+   ───────────────────────────────────────────────────────────── */
+@keyframes ctaPulse {
+  0%, 100% {
+    box-shadow:
+      0 10px 28px -6px rgba(142, 255, 113, 0.55),
+      0 0 0 0 rgba(142, 255, 113, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.18);
   }
   50% {
-    transform: scale(1.15);
-    opacity: 0.18;
+    box-shadow:
+      0 14px 36px -4px rgba(142, 255, 113, 0.75),
+      0 0 0 6px rgba(142, 255, 113, 0),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.18);
   }
-  100% {
-    transform: scale(0.9);
-    opacity: 0.1;
+}
+
+@keyframes ctaShine {
+  0%   { transform: translateX(-120%) skewX(-18deg); }
+  60%  { transform: translateX(220%)  skewX(-18deg); }
+  100% { transform: translateX(220%)  skewX(-18deg); }
+}
+
+.cta-primary {
+  position: relative;
+  background: linear-gradient(135deg, #b6ff9d 0%, #8eff71 45%, #49b732 100%);
+  color: #03110a;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  isolation: isolate;
+  animation: ctaPulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+/* Animated highlight sweep — a soft "stadium light" passes across the button */
+.cta-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  width: 40%;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  animation: ctaShine 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: 0.8s;
+}
+
+.cta-primary:hover {
+  filter: brightness(1.08) saturate(1.05);
+  transform: translateY(-1px);
+}
+
+.cta-primary:active {
+  transform: translateY(0) scale(0.985);
+  filter: brightness(0.96);
+}
+
+.cta-primary:disabled {
+  animation: none;
+  filter: grayscale(0.25) brightness(0.85);
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.2;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.35;
   }
 }
 
@@ -197,6 +265,190 @@ body::before {
 
 .hot-court-marker {
   animation: hotPulse 2s infinite;
+}
+
+/* Premium marker animations for maps */
+@keyframes markerHotGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 0 rgba(142, 255, 113, 0.3));
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(142, 255, 113, 0.6));
+  }
+}
+
+.marker-hot {
+  animation: markerHotGlow 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.cluster-icon {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cluster-icon:hover {
+  transform: scale(1.05);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Premium map styling — premium dark gray (not pure black)
+   ───────────────────────────────────────────────────────────── */
+
+/* Map canvas base — a lifted dark gray, never pure black */
+.leaflet-container {
+  background: #16191e !important;
+  font-family: var(--font-body), system-ui, sans-serif !important;
+  outline: none !important;
+  cursor: grab;
+}
+
+.leaflet-container:active {
+  cursor: grabbing;
+}
+
+/* Tile pane — lift CartoDB dark tiles into a premium gray range.
+   Kept conservative so high-zoom buildings/asphalt don't bloom to white. */
+.leaflet-tile-pane {
+  filter: brightness(1.1) contrast(0.96) saturate(1.0) hue-rotate(-4deg);
+}
+
+/* Snappier tile crossfade when zooming */
+.leaflet-tile {
+  transition: opacity 140ms ease-out;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.leaflet-fade-anim .leaflet-tile {
+  will-change: opacity;
+}
+
+/* Faster leaflet zoom animation (default is 250ms) */
+.leaflet-zoom-anim .leaflet-zoom-animated {
+  transition: transform 160ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+  will-change: transform;
+}
+
+/* Hide default leaflet attribution chrome — replaced with subtle pill */
+.leaflet-control-attribution {
+  background: rgba(20, 23, 28, 0.65) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-size: 10px !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  margin: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.6);
+}
+
+.leaflet-control-attribution a {
+  color: rgba(142, 255, 113, 0.7) !important;
+  text-decoration: none !important;
+}
+
+.leaflet-control-attribution a:hover {
+  color: rgba(142, 255, 113, 0.95) !important;
+}
+
+/* Marker tooltip — premium dark glass card */
+.leaflet-tooltip {
+  background: rgba(22, 26, 32, 0.92) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  color: #f5f7fa !important;
+  font-family: var(--font-body), system-ui, sans-serif !important;
+  font-weight: 500 !important;
+  padding: 8px 12px !important;
+  border-radius: 12px !important;
+  box-shadow:
+    0 12px 30px -10px rgba(0, 0, 0, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.leaflet-tooltip:before {
+  border: none !important;
+  display: none !important;
+}
+
+/* Subtle vignette over the map for depth & focus */
+.map-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(
+      ellipse at 50% 45%,
+      transparent 55%,
+      rgba(0, 0, 0, 0.22) 100%
+    );
+}
+
+/* Hot marker pulse — refined timing */
+@keyframes markerPulseRing {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Marker container — subtle entrance + hover */
+.leaflet-marker-icon {
+  transition: filter 220ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.leaflet-marker-icon:hover {
+  filter: brightness(1.08);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Capa unificada de labels (CartoDB dark_only_labels) — calles,
+   barrios y distritos en una sola fuente, sin duplicación.
+   La opacidad la controla MapLabelsLayer por zoom; aquí solo
+   suavizamos el color para integrar los labels en el palette
+   premium del mapa (no blanco puro, no contrastado).
+   Las canchas siempre deben dominar visualmente: los labels son
+   contexto, no protagonista.
+   ───────────────────────────────────────────────────────────── */
+.leaflet-pane.leaflet-map-labels-pane {
+  filter: brightness(0.92) contrast(0.85) saturate(0.55);
+  transition: opacity 280ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+
+.leaflet-pane.leaflet-map-labels-pane .leaflet-tile {
+  transition: opacity 200ms ease-out;
+}
+
+/* Loader sweep animation referenced by PremiumMapLoader */
+@keyframes loaderSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.loader-sweep {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(142, 255, 113, 0.85) 50%,
+    transparent 100%
+  );
+  animation: loaderSweep 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* Material Symbols defaults */

@@ -1,37 +1,57 @@
+/**
+ * Activity-level model — computed EXCLUSIVELY from real active presence
+ * (ACTIVE + IMMINENT users). INCOMING-but-not-imminent and EXPIRED users
+ * never contribute. See @/utils/checkin/lifecycle for the lifecycle rules.
+ */
+
+import {
+  ACTIVITY_LEVEL_CALM,
+  ACTIVITY_LEVEL_CROWDED,
+  ACTIVITY_LEVEL_MATCH_FORMING,
+  ACTIVITY_LEVEL_VERY_ACTIVE,
+  ACTIVITY_LEVEL_WARMING_UP,
+} from "@/utils/constants";
+
 export type ActivityLevel =
   | "empty"
-  | "tranquilo"
-  | "calentando"
-  | "formando"
-  | "llena";
+  | "calm"
+  | "warming_up"
+  | "match_forming"
+  | "very_active"
+  | "crowded";
 
 /**
- * Get activity level based on player count
- * 0 → empty (gray)
- * 1-5 → tranquilo (green)
- * 6-10 → calentando (yellow)
- * 11-15 → formando/partido (orange)
- * 16+ → llena/cancha llena (red)
+ * Map an active-player count to an activity level.
+ *
+ *   0       → empty
+ *   1–2     → calm
+ *   3–5     → warming up
+ *   6–9     → match forming
+ *   10–14   → very active
+ *   15+     → crowded
  */
 export function activityLevel(players: number): ActivityLevel {
-  if (players === 0) return "empty";
-  if (players <= 5) return "tranquilo";
-  if (players <= 10) return "calentando";
-  if (players <= 15) return "formando";
-  return "llena";
+  if (players < ACTIVITY_LEVEL_CALM) return "empty";
+  if (players < ACTIVITY_LEVEL_WARMING_UP) return "calm";
+  if (players < ACTIVITY_LEVEL_MATCH_FORMING) return "warming_up";
+  if (players < ACTIVITY_LEVEL_VERY_ACTIVE) return "match_forming";
+  if (players < ACTIVITY_LEVEL_CROWDED) return "very_active";
+  return "crowded";
 }
 
 export function activityLabel(level: ActivityLevel): string {
   switch (level) {
     case "empty":
       return "Vacía";
-    case "tranquilo":
-      return "Tranquilo";
-    case "calentando":
+    case "calm":
+      return "Tranquila";
+    case "warming_up":
       return "Calentando";
-    case "formando":
+    case "match_forming":
       return "Partido formándose";
-    case "llena":
+    case "very_active":
+      return "Muy activa";
+    case "crowded":
       return "Cancha llena";
   }
 }
@@ -39,44 +59,50 @@ export function activityLabel(level: ActivityLevel): string {
 export function activityIcon(level: ActivityLevel): string {
   switch (level) {
     case "empty":
-      return "○";  // empty circle
-    case "tranquilo":
-      return "●";  // filled circle
-    case "calentando":
-      return "●";  // filled circle
-    case "formando":
-      return "🔥"; // fire
-    case "llena":
-      return "🔥🔥"; // double fire
+      return "○";
+    case "calm":
+      return "●";
+    case "warming_up":
+      return "●";
+    case "match_forming":
+      return "🔥";
+    case "very_active":
+      return "🔥";
+    case "crowded":
+      return "🔥🔥";
   }
 }
 
 export function activityColor(level: ActivityLevel): string {
   switch (level) {
     case "empty":
-      return "#666666";
-    case "tranquilo":
-      return "#8eff71";
-    case "calentando":
-      return "#ffeb3b";
-    case "formando":
-      return "#ff9800";
-    case "llena":
-      return "#ff0000";
+      return "#6B7280";
+    case "calm":
+      return "#B7F34D";
+    case "warming_up":
+      return "#FFD60A";
+    case "match_forming":
+      return "#FF7A00";
+    case "very_active":
+      return "#FF4500";
+    case "crowded":
+      return "#FF3B30";
   }
 }
 
 export function activityBgGradient(level: ActivityLevel): string {
   switch (level) {
     case "empty":
-      return "from-[#666666] to-[#555555]";
-    case "tranquilo":
-      return "from-[#8eff71] to-[#6dd55d]";
-    case "calentando":
-      return "from-[#ffeb3b] to-[#fdd835]";
-    case "formando":
-      return "from-[#ff9800] to-[#f57c00]";
-    case "llena":
-      return "from-[#ff0000] to-[#dd0000]";
+      return "from-[#6B7280] to-[#4B5563]";
+    case "calm":
+      return "from-[#B7F34D] to-[#A8E63E]";
+    case "warming_up":
+      return "from-[#FFD60A] to-[#FFC700]";
+    case "match_forming":
+      return "from-[#FF7A00] to-[#FF6B00]";
+    case "very_active":
+      return "from-[#FF4500] to-[#E63E00]";
+    case "crowded":
+      return "from-[#FF3B30] to-[#E63220]";
   }
 }

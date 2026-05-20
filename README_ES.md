@@ -1,64 +1,69 @@
-# 🎯 GoalCall
+# GoalCall
 
-**Where can I go play football right now?**
+**¿Dónde puedo ir a jugar al fútbol ahora mismo?**
 
-GoalCall es una plataforma web de descubrimiento en tiempo real para partidos de fútbol espontáneos en Madrid.
+GoalCall es una plataforma de descubrimiento en tiempo real para partidos de fútbol espontáneos en pistas públicas de Madrid. En vez de organizar partidos, los jugadores ven a dónde van otros jugadores — y los pachangueos se forman solos.
 
 ---
 
 ## ¿Cómo funciona?
 
-1. **Login** → Google OAuth o Email
-2. **Abre el mapa** → Ve todas las pistas de fútsal/fútbol en Madrid
-3. **Selecciona una pista** → Mira cuántos jugadores van
-4. **Marca "Voy a jugar"** → Otros te ven en tiempo real
-5. **¡A jugar!** ⚽
+1. **Login** con Google OAuth o email.
+2. **Abre el mapa** y verás todas las pistas públicas de Madrid.
+3. **Selecciona una pista** → mira cuántos jugadores van y la edad media.
+4. **Marca "Voy a jugar"** con tu hora de llegada (Ahora / 30 min / 1 h / Más tarde).
+5. Otros usuarios te ven en tiempo real. ¡A jugar! ⚽
 
 ---
 
 ## Características
 
-- 🗺️ **Mapa interactivo** en tiempo real con Leaflet
-- 📍 **Geolocalización** - Encuentra pistas cercanas
-- 🔴 **Actividad en vivo** - Colores dinámicos (vacía → saturada)
-- 🔥 **Hot Courts** - Pistas que se llenan rápido
-- 📊 **Trending** - Ve dónde está activa la gente
-- 👥 **Edad promedio** - Sabe la demografía de cada pista
-- ⚡ **Realtime** - Todo actualiza al instante
+- 🗺️ **Mapa interactivo** Leaflet sobre OpenStreetMap, ~1.300 pistas importadas desde OSM
+- 🎯 **Markers por actividad** — gris (vacía) → verde → naranja → rojo (saturada)
+- 🔥 **Hot Courts** — pistas que se llenan rápido (6+ jugadores en 15 min) parpadean
+- 📍 **Radar de cercanía** por geolocalización (2 km)
+- 📊 **Trending** — pantalla de Actividad ordenada por jugadores
+- 🧭 **Filtros** del mapa por nivel, distrito y distancia
+- 🏆 **Gamificación** — rachas diarias y ranking
+- 👥 **Amigos y búsqueda** de jugadores
+- ⚡ **Realtime** vía Supabase Realtime (heartbeat de 3 min, timeout 10 min)
+- 🔔 **Toasts** para feedback en vivo
 
 ---
 
 ## Stack
 
-- **Frontend**: Next.js 16 + React 19 + TypeScript
-- **Styling**: Tailwind CSS + Custom Design System
-- **Maps**: Leaflet + OpenStreetMap
-- **Backend**: Supabase (PostgreSQL)
-- **Auth**: Google OAuth + Email
-- **Deploy**: Vercel
+- **Frontend:** Next.js 16 + React 19 + TypeScript 5
+- **Estilos:** Tailwind CSS v4 (design system "Stadium Undercurrent")
+- **Mapa:** React Leaflet 5 + cluster, OpenStreetMap, Overpass API
+- **Backend:** Supabase (PostgreSQL + Realtime)
+- **Auth:** Google OAuth + Email/Contraseña
+- **Deploy:** Vercel
 
 ---
 
-## Setup (2 minutos)
+## Setup rápido
 
 ```bash
-# 1. Install
+# 1. Instalar
 npm install
 
-# 2. Setup Supabase
-# - Copia scripts/supabase.sql a tu proyecto Supabase
-# - Ejecuta ✓
+# 2. Crear proyecto Supabase y ejecutar scripts/supabase.sql en el SQL editor
+#    (+ scripts/migration_gamification.sql para rachas/rankings)
 
-# 3. Importa pistas
+# 3. Crear .env.local con:
+#    NEXT_PUBLIC_SUPABASE_URL
+#    NEXT_PUBLIC_SUPABASE_ANON_KEY
+#    SUPABASE_SERVICE_ROLE_KEY  (solo para el import)
+
+# 4. Importar pistas de Madrid desde OpenStreetMap
 npm run import:madrid
 
-# 4. Dev server
+# 5. Dev server
 npm run dev
-
-# Abre: http://localhost:3000
 ```
 
-**Más detalles**: Ver `SETUP.md`
+Abre `http://localhost:3000`. Detalles completos en [SETUP.md](SETUP.md).
 
 ---
 
@@ -66,96 +71,87 @@ npm run dev
 
 ```
 GoalCall/
-├─ /app              → Next.js routes (auth, map, activity, profile)
-├─ /components       → UI (MadridMapScreen, CourtMarker, etc)
-├─ /hooks            → useSession, useGeolocation, useHeartbeat
-├─ /services         → Supabase logic (auth, courts, plans)
-├─ /scripts          → importCourtsMadrid.ts (OSM data)
-└─ /utils            → activity levels, geo calculations
+├─ app/              Rutas Next.js (auth, map, activity, profile, friends)
+├─ components/       UI por feature (map, activity, auth, profile, friends,
+│                    search, gamification, shell, common)
+├─ contexts/         ToastContext
+├─ hooks/            useSession, useCourts, usePlans, useGeolocation,
+│                    useHeartbeat, useMapFilters, useRankings, useStreaks, useToast
+├─ services/         Lógica Supabase (auth, courts, plans, users, gamification)
+├─ lib/              supabase.ts (cliente)
+├─ types/            Tipos del dominio
+├─ utils/            constants.ts + activity/ + geo/
+├─ scripts/          supabase.sql, migraciones, importCourtsMadrid.ts
+└─ skills/           Prompts de skills para agentes
 ```
 
-## Base de Datos
-
-3 tablas PostgreSQL:
-- `users` - Cuenta usuario (auto-sync con auth)
-- `courts` - Pistas públicas (~200 en Madrid)
-- `plans` - "Voy a jugar" planes (1 por usuario activo)
-
-**Realtime**: Cambios en `plans` se sincronizan a todos en <100ms
+Detalle completo en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
-## Variables de Entorno
+## Base de datos
 
-```
-.env.local:
-NEXT_PUBLIC_SUPABASE_URL=https://...supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=123...apps.googleusercontent.com
-SUPABASE_SERVICE_ROLE_KEY=eyJ... (solo scripts)
-```
+3 tablas centrales en PostgreSQL:
+
+| Tabla   | Propósito                                                          |
+|---------|---------------------------------------------------------------------|
+| `users` | Perfiles (id = auth.users.id, name, email, age, streak fields)      |
+| `courts`| Pistas públicas (id OSM, nombre, lat/lng, distrito)                 |
+| `plans` | Planes activos — **un plan por usuario** (constraint único)         |
+
+`public.plans` está en la publicación `supabase_realtime`. Realtime entrega cambios en < 100 ms.
+
+---
+
+## Colores de actividad
+
+| Jugadores | Nivel       | Color         |
+|-----------|-------------|---------------|
+| 0         | Vacía       | `#484847` 🟫 |
+| 1–2       | Tranquila   | `#8eff71` 🟢 |
+| 3–6       | Activa      | `#8eff71` 🟢 |
+| 7–10      | Llena       | `#ff9800` 🟠 |
+| 11–16     | Muy llena   | `#ff9800` 🟠 |
+| 17+       | Saturada    | `#ff7351` 🔴 |
+
+**Hot Court:** ≥ 6 jugadores nuevos en 15 min → marker con pulso.
 
 ---
 
 ## Comandos
 
-| Comando | Función |
-|---------|---------|
-| `npm run dev` | Dev server |
-| `npm run build` | Build para producción |
-| `npm run import:madrid` | Importar pistas de OSM |
-| `npm run lint` | Lint con ESLint |
+| Comando                   | Función                                |
+|---------------------------|----------------------------------------|
+| `npm run dev`             | Dev server                             |
+| `npm run build`           | Build de producción                    |
+| `npm start`               | Servir build                           |
+| `npm run lint`            | ESLint                                 |
+| `npm run import:madrid`   | Importar pistas de OSM (Overpass)      |
 
 ---
 
-## Deployment
+## Deploy en Vercel
 
-### Vercel
 ```bash
-npm run build   # Test build
-vercel          # Connect account
-vercel --prod   # Deploy
+npm run build
+vercel
+vercel --prod
 ```
 
-1. Añade env vars en Vercel dashboard
-2. Actualiza Google OAuth URIs
-3. Listo ✓
-
----
-
-## Design System
-
-- **Logo**: Fútbol + "GOALCALL" en verde neón (#8eff71)
-- **Paleta**: Dark mode urbano ("Stadium Undercurrent")
-- **Animaciones**: Markers con pulso, transiciones suave
-- **Tipografía**: Headlines boldas, labels técnicas
+1. Añade las env vars en el dashboard de Vercel.
+2. Actualiza las URIs autorizadas en Google OAuth con tu dominio Vercel.
+3. ✓
 
 ---
 
 ## Roadmap
 
-- [ ] Sistema de rating (⭐ para pistas/jugadores)
-- [ ] Historial de partidos
-- [ ] Chat en vivo
-- [ ] Notificaciones push
-- [ ] Más ciudades (Barcelona, Valencia, etc.)
+- Sistema de rating ⭐ para pistas y jugadores
+- Historial de partidos / stats personales
+- Chat en vivo durante la sesión
+- Notificaciones push cuando las pistas se llenan
+- Más ciudades (Barcelona, Valencia…)
 
 ---
 
-## Soporte
-
-- **Issues**: Ver GitHub Issues
-- **Docs**: `SETUP.md` para configuración detallada
-- **API**: Supabase GraphQL/REST en `/services`
-
----
-
-## License
-
-MIT - Free to use for football 🎯⚽
-
----
-
-**¡Hecho con ❤️ para Madrid!**
-
-Construido en 2026 con Next.js, Supabase y mucha pasión por el fútbol.
+**Hecho con ❤️ para Madrid.**

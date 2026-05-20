@@ -8,15 +8,20 @@ import { activityColor, activityLabel, activityLevel } from "@/utils/activity";
 import { recordCheckIn } from "@/services/gamification";
 import { useSession } from "@/hooks/useSession";
 import { useToast } from "@/hooks/useToast";
-import { Users, Loader, ArrowRight } from "lucide-react";
+import { Users, Loader, ArrowRight, MapPin, X, Cake, Navigation } from "lucide-react";
 import { useMemo, useState } from "react";
 
-const choices: { id: ArrivalChoice; label: string }[] = [
-  { id: "now", label: "AHORA" },
-  { id: "in_30", label: "EN 30 MIN" },
-  { id: "in_60", label: "EN 1 H" },
-  { id: "later", label: "LUEGO" },
+const choices: { id: ArrivalChoice; label: string; window: string }[] = [
+  { id: "now", label: "Ahora", window: "0–15 min" },
+  { id: "soon", label: "Pronto", window: "15–60 min" },
+  { id: "later", label: "Luego", window: "1–2 h" },
 ];
+
+function formatDistance(distance?: number) {
+  if (distance === undefined) return null;
+  if (distance < 1) return { value: Math.round(distance * 1000), unit: "m" };
+  return { value: Number(distance.toFixed(1)), unit: "km" };
+}
 
 export function CourtDetailSheet({
   court,
@@ -35,16 +40,15 @@ export function CourtDetailSheet({
   const { showToast } = useToast();
   const [choice, setChoice] = useState<ArrivalChoice>("now");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
 
   const players = stats?.players_going ?? 0;
   const level = activityLevel(players);
   const levelLabel = useMemo(() => activityLabel(level), [level]);
   const color = activityColor(level);
+  const formattedDistance = formatDistance(distance);
 
   async function join() {
     setBusy(true);
-    setErr(null);
     try {
       if (user?.id) {
         recordCheckIn(user.id).catch((gamificationError) => {
@@ -52,159 +56,199 @@ export function CourtDetailSheet({
         });
       }
       await createPlan({ courtId: court.id, choice });
-      showToast(`¡Te uniste a ${court.name}! 🎉`, "success", 3000);
+      showToast(`¡Te uniste a ${court.name}!`, "success", 3000);
       onJoined();
     } catch (e) {
       const message = e instanceof Error ? e.message : "Error al unirse";
-      setErr(message);
       showToast(message, "error", 4000);
       setBusy(false);
     }
   }
 
   return (
-    <div className="absolute bottom-0 left-0 w-full z-40">
-      <div className="bg-surface-container-low/95 backdrop-blur-2xl border-t border-primary/20 pt-2 pb-20 px-6 max-w-2xl mx-auto shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.8)]">
-        {/* Handle */}
-        <div className="w-12 h-1 bg-primary/30 mx-auto mb-6 rounded-full"></div>
+    <>
+      {/* Backdrop — gentle dim so the map breathes through. z-[55] so it sits
+          above the BottomNav (z-50) but below the sheet (z-[60]). */}
+      <button
+        onClick={onClose}
+        aria-label="Cerrar"
+        className="fixed inset-0 z-[55] bg-black/30 backdrop-blur-[2px]"
+      />
 
-        <div className="flex flex-col gap-5">
-          {/* Header Section - Court Name & Status */}
-          <div className="flex flex-col gap-3">
+      {/* Sheet — fixed so it sits above the BottomNav (z-50) on mobile */}
+      <div className="fixed bottom-0 left-0 right-0 z-[60] px-2 pb-2 sm:px-3 sm:pb-3 sheet-enter [padding-bottom:max(env(safe-area-inset-bottom),0.5rem)]">
+        <div className="glass-panel-strong mx-auto w-full max-w-2xl rounded-[28px] overflow-hidden">
+          {/* Drag handle */}
+          <div className="pt-3 pb-1 flex justify-center">
+            <div className="w-10 h-1.5 rounded-full bg-white/15" />
+          </div>
+
+          <div className="px-5 pb-6 pt-2 flex flex-col gap-5">
+            {/* Header */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex-1">
-                <h1 className="font-headline text-3xl font-black tracking-tighter text-primary uppercase leading-none mb-1">
-                  {court.name}
-                </h1>
-                <p className="font-label text-xs text-on-surface-variant uppercase tracking-wider">
-                  {court.district ?? "Madrid"}
-                </p>
-              </div>
-            </div>
-
-            {/* Live Status Banner */}
-            <div
-              className="border-l-4 pl-3 py-2 flex items-center justify-between"
-              style={{ borderLeftColor: color }}
-            >
-              <div>
-                <div className="font-label text-[9px] uppercase tracking-widest text-on-surface-variant mb-0.5">
-                  Estado
-                </div>
-                <div className="font-headline text-sm font-bold text-on-surface">
-                  {levelLabel}
-                </div>
-              </div>
-              <div className="text-3xl">{players >= 8 ? "🔥" : players >= 4 ? "⚽" : "◉"}</div>
-            </div>
-          </div>
-
-          {/* Key Info Grid */}
-          <div className="grid grid-cols-3 gap-2">
-            {/* Players */}
-            <div className="bg-surface-container/50 border border-outline-variant/10 p-3 rounded-none">
-              <div className="font-label text-[8px] uppercase tracking-widest text-on-surface-variant mb-1">
-                Jugadores
-              </div>
-              <div className="flex items-end gap-1">
-                <span className="font-headline text-2xl font-black leading-none">
-                  {players}
-                </span>
-                <Users size={20} className="text-primary mb-0.5" />
-              </div>
-            </div>
-
-            {/* Age */}
-            <div className="bg-surface-container/50 border border-outline-variant/10 p-3 rounded-none">
-              <div className="font-label text-[8px] uppercase tracking-widest text-on-surface-variant mb-1">
-                Edad Media
-              </div>
-              <div className="flex items-end gap-1">
-                <span className="font-headline text-2xl font-black leading-none">
-                  {stats?.avg_age ?? "—"}
-                </span>
-                <span className="text-xs">años</span>
-              </div>
-            </div>
-
-            {/* Distance */}
-            {distance !== undefined && (
-              <div className="bg-surface-container/50 border border-outline-variant/10 p-3 rounded-none">
-                <div className="font-label text-[8px] uppercase tracking-widest text-on-surface-variant mb-1">
-                  Distancia
-                </div>
-                <div className="flex items-end gap-1">
-                  <span className="font-headline text-2xl font-black leading-none">
-                    {distance < 1 ? Math.round(distance * 1000) : distance.toFixed(1)}
-                  </span>
-                  <span className="text-xs">{distance < 1 ? "m" : "km"}</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Arrival Time Selector */}
-          <div>
-            <h3 className="font-label text-[9px] text-on-surface-variant uppercase tracking-widest mb-2 block">
-              Cuando llegas
-            </h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {choices.map((c) => {
-                const active = c.id === choice;
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => setChoice(c.id)}
-                    className={`py-3 px-2 font-label text-xs font-bold uppercase tracking-wider transition-all ${
-                      active
-                        ? "bg-primary text-on-primary border-2 border-primary"
-                        : "bg-surface-container border-2 border-outline-variant/20 text-on-surface hover:border-primary/50"
-                    }`}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold"
+                    style={{
+                      background: `${color}22`,
+                      color,
+                    }}
                   >
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Error Message */}
-          {err && (
-            <div className="bg-error/5 border-l-2 border-error pl-3 py-2">
-              <div className="font-label text-[9px] uppercase tracking-widest text-error mb-0.5">
-                Error
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ background: color }}
+                    />
+                    {levelLabel}
+                  </span>
+                  {players >= 8 && (
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold bg-[#ff3b30]/15 text-[#ff7a6a]">
+                      🔥 Hot
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-[22px] font-semibold tracking-tight text-white leading-tight truncate">
+                  {court.name}
+                </h2>
+                <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-[#9aa3ad]">
+                  <MapPin size={13} strokeWidth={2.2} />
+                  <span>{court.district ?? "Madrid"}</span>
+                </div>
               </div>
-              <div className="font-body text-xs text-on-surface">{err}</div>
+
+              <button
+                onClick={onClose}
+                aria-label="Cerrar"
+                className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center bg-white/5 hover:bg-white/10 text-white/80 transition-colors active:scale-95"
+              >
+                <X size={18} strokeWidth={2.2} />
+              </button>
             </div>
-          )}
 
-          {/* Primary Action - Join Button */}
-          <button
-            disabled={busy}
-            onClick={join}
-            className="bg-primary text-on-primary py-4 px-6 font-headline font-black text-lg tracking-wider uppercase hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 border-2 border-primary shadow-[0_0_40px_-5px_rgba(142,255,113,0.4)]"
-          >
-            {busy ? (
-              <>
-                <Loader size={20} className="animate-spin" />
-                <span>UNIENDO...</span>
-              </>
-            ) : (
-              <>
-                <ArrowRight size={20} />
-                <span>UNIRME</span>
-              </>
-            )}
-          </button>
+            {/* Metrics row */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <Metric
+                icon={<Users size={14} strokeWidth={2.4} />}
+                label="Jugadores"
+                value={players.toString()}
+                accent
+              />
+              <Metric
+                icon={<Cake size={14} strokeWidth={2.4} />}
+                label="Edad media"
+                value={stats?.avg_age != null ? `${stats.avg_age}` : "—"}
+                suffix={stats?.avg_age != null ? "años" : undefined}
+              />
+              {formattedDistance ? (
+                <Metric
+                  icon={<Navigation size={14} strokeWidth={2.4} />}
+                  label="Distancia"
+                  value={`${formattedDistance.value}`}
+                  suffix={formattedDistance.unit}
+                />
+              ) : (
+                <Metric
+                  icon={<Navigation size={14} strokeWidth={2.4} />}
+                  label="Distancia"
+                  value="—"
+                />
+              )}
+            </div>
 
-          {/* Close Button */}
-          <button
-            onClick={onClose}
-            className="text-on-surface-variant hover:text-on-surface py-2 font-label text-xs uppercase tracking-wider transition-colors"
-          >
-            Cerrar
-          </button>
+            {/* Arrival selector — three real-time intent tiers (max 2h) */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-[11px] font-medium text-[#9aa3ad]">
+                  ¿Cuándo llegas?
+                </div>
+                <div className="text-[10px] text-white/40">
+                  Máx. 2 h
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {choices.map((c) => {
+                  const active = c.id === choice;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => setChoice(c.id)}
+                      className={`py-2.5 px-1 rounded-xl text-[12px] font-semibold transition-all active:scale-95 flex flex-col items-center gap-0.5 ${
+                        active
+                          ? "bg-[#22c55e] text-[#03110a] shadow-[0_6px_20px_-6px_rgba(34,197,94,0.55)]"
+                          : "bg-white/5 text-white/80 hover:bg-white/10"
+                      }`}
+                    >
+                      <span>{c.label}</span>
+                      <span
+                        className={`text-[9.5px] font-medium ${
+                          active ? "text-[#03110a]/70" : "text-white/45"
+                        }`}
+                      >
+                        {c.window}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Primary CTA — neon stadium glow, pulses gently to draw the eye */}
+            <button
+              disabled={busy}
+              onClick={join}
+              className="cta-primary w-full rounded-2xl py-[18px] font-extrabold text-[16px] uppercase tracking-[0.08em] flex items-center justify-center gap-2.5 transition-[transform,filter] duration-150 disabled:opacity-70"
+            >
+              <span className="relative z-10 flex items-center justify-center gap-2.5">
+                {busy ? (
+                  <>
+                    <Loader size={20} className="animate-spin" />
+                    Uniendo…
+                  </>
+                ) : (
+                  <>
+                    Voy a jugar
+                    <ArrowRight size={20} strokeWidth={2.6} />
+                  </>
+                )}
+              </span>
+            </button>
+          </div>
         </div>
+      </div>
+    </>
+  );
+}
+
+function Metric({
+  icon,
+  label,
+  value,
+  suffix,
+  accent,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  suffix?: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl bg-white/[0.04] border border-white/[0.06] px-3 py-3 flex flex-col gap-1.5">
+      <div className="flex items-center gap-1.5 text-[10.5px] font-medium uppercase tracking-wide text-[#9aa3ad]">
+        <span className={accent ? "text-[#22c55e]" : "text-[#9aa3ad]"}>{icon}</span>
+        {label}
+      </div>
+      <div className="flex items-baseline gap-1">
+        <span
+          className={`text-[22px] font-semibold leading-none ${
+            accent ? "text-[#22c55e]" : "text-white"
+          }`}
+        >
+          {value}
+        </span>
+        {suffix && (
+          <span className="text-[11.5px] text-[#9aa3ad]">{suffix}</span>
+        )}
       </div>
     </div>
   );

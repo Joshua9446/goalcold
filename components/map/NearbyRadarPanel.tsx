@@ -44,20 +44,20 @@ export function NearbyRadarPanel({
             : "translate-y-full opacity-0 pointer-events-none"
         }`}
       >
-        <div className="bg-surface-container-low/95 backdrop-blur-xl border-2 border-primary/20 w-96 mb-2 shadow-[0_-10px_40px_-5px_rgba(0,0,0,0.4)]">
-          {/* Header */}
-          <div className="p-4 border-b border-outline-variant/10">
-            <div className="font-label text-[10px] uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
+        <div className="bg-[#3d3d3d] border border-[#5a5a5a] w-96 mb-2 rounded-lg shadow-2xl">
+          {/* Header - Premium */}
+          <div className="p-4 border-b border-[#5a5a5a]">
+            <div className="font-sans text-[9px] uppercase tracking-[0.15em] text-[#22C55E] mb-2 flex items-center gap-2 font-semibold">
               <span className="material-symbols-outlined text-sm">near_me</span>
               PISTAS CERCANAS
             </div>
-            <div className="font-headline text-lg font-black uppercase tracking-tight text-on-surface">
+            <div className="font-sans text-lg font-bold uppercase tracking-tight text-[#F9FAFB]">
               A tu alrededor
             </div>
           </div>
 
           {/* Court Cards */}
-          <div className="divide-y divide-outline-variant/10 max-h-64 overflow-y-auto">
+          <div className="divide-y divide-[#4a4a4a] max-h-64 overflow-y-auto">
             {items.map((i) => {
               const level = activityLevel(i.stats?.players_going ?? 0);
               const color = activityColor(level);
@@ -70,19 +70,19 @@ export function NearbyRadarPanel({
                     onSelectCourt(i.court);
                     setIsOpen(false);
                   }}
-                  className="w-full p-3 text-left hover:bg-surface-container/60 transition-colors active:scale-95 border-l-4"
+                  className="w-full p-3 text-left hover:bg-[#4a4a4a]/50 transition-colors active:scale-95 border-l-4"
                   style={{ borderLeftColor: color }}
                 >
                   <div className="flex items-start justify-between mb-1">
-                    <div className="font-headline text-sm font-bold uppercase flex-1">
+                    <div className="font-sans text-sm font-semibold uppercase flex-1 text-[#F9FAFB]">
                       {i.court.name}
                     </div>
-                    <span className="font-label text-[8px] uppercase tracking-widest text-primary font-bold whitespace-nowrap ml-2">
+                    <span className="font-sans text-[8px] uppercase tracking-widest text-[#9CA3AF] font-semibold whitespace-nowrap ml-2">
                       {i.km < 1 ? `${Math.round(i.km * 1000)}m` : `${i.km.toFixed(1)}km`}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="flex items-center gap-1 text-primary font-bold">
+                    <span className="flex items-center gap-1 text-[#22C55E] font-bold">
                       <span className="material-symbols-outlined text-sm">groups</span>
                       {i.stats?.players_going ?? 0}
                     </span>
@@ -95,21 +95,21 @@ export function NearbyRadarPanel({
             })}
           </div>
 
-          {/* Footer Stats */}
-          <div className="grid grid-cols-2 gap-0 bg-surface-container-high border-t border-outline-variant/10">
-            <div className="p-3 border-r border-outline-variant/10">
-              <div className="font-label text-[9px] uppercase tracking-widest text-primary mb-1">
+          {/* Footer Stats - Premium */}
+          <div className="grid grid-cols-2 gap-0 bg-[#4a4a4a] border-t border-[#5a5a5a]">
+            <div className="p-3 border-r border-[#4a4a4a]">
+              <div className="font-sans text-[8px] uppercase tracking-widest text-[#9CA3AF] mb-1 font-semibold">
                 Jugadores
               </div>
-              <div className="font-headline text-xl font-black text-on-surface">
+              <div className="font-sans text-xl font-bold text-[#22C55E]">
                 {activePlayers}
               </div>
             </div>
             <div className="p-3">
-              <div className="font-label text-[9px] uppercase tracking-widest text-secondary mb-1">
+              <div className="font-sans text-[8px] uppercase tracking-widest text-[#9CA3AF] mb-1 font-semibold">
                 Hot Courts
               </div>
-              <div className="font-headline text-xl font-black text-secondary">
+              <div className="font-sans text-xl font-bold text-[#FF3B30]">
                 {hotCourts}
               </div>
             </div>
@@ -117,18 +117,18 @@ export function NearbyRadarPanel({
         </div>
       </div>
 
-      {/* Toggle Button (Tab) */}
+      {/* Toggle Button (Tab) - Premium */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative w-16 py-3 px-4 bg-surface-container-low/95 backdrop-blur-xl border-2 border-primary/20 hover:border-primary/50 transition-all active:scale-95 flex flex-col items-center justify-center gap-2 group"
+        className="relative w-16 py-3 px-4 bg-[#22C55E] border border-[#22C55E]/60 hover:bg-[#16A34A] transition-all active:scale-95 flex flex-col items-center justify-center gap-2 group text-[#0F1117] rounded-lg shadow-lg hover:shadow-2xl shadow-[#22C55E]/20"
       >
-        <span className="material-symbols-outlined text-primary text-lg group-hover:scale-110 transition-transform">
+        <span className="material-symbols-outlined text-[#0F1117] text-lg group-hover:scale-110 transition-transform font-bold">
           near_me
         </span>
-        <span className="font-label text-[9px] uppercase tracking-tighter text-primary font-bold text-center leading-tight">
+        <span className="font-sans text-[8px] uppercase tracking-tighter text-[#0F1117] font-bold text-center leading-tight">
           Cercanas
         </span>
-        <span className={`material-symbols-outlined text-primary text-sm transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}>
+        <span className={`material-symbols-outlined text-[#0F1117] text-sm transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}>
           expand_less
         </span>
       </button>

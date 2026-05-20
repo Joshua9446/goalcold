@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ActivitySquare, Search, UserCircle2 } from "lucide-react";
+import { Search, UserCircle2 } from "lucide-react";
 
 export function TopBar() {
   const pathname = usePathname();
@@ -13,29 +13,46 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-50 w-full px-3 pt-3">
-      <div className="stadium-panel mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-[22px] px-3 py-2">
-        <Link href="/map" className="group flex min-w-0 items-center gap-2">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 shadow-[0_0_30px_-12px_rgba(142,255,113,0.7)]">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 overflow-hidden rounded-2xl border border-white/[0.06] bg-[rgba(14,14,14,0.72)] px-3 py-2 shadow-[0_18px_44px_-22px_rgba(0,0,0,0.85),0_0_28px_-12px_rgba(142,255,113,0.18),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-2xl">
+        {/* Premium accent — sutil línea verde superior y glow lateral */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -left-10 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full bg-primary/15 blur-3xl"
+        />
+
+        <Link href="/map" className="group relative flex min-w-0 items-center gap-2.5">
+          <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.18] via-primary/[0.06] to-transparent shadow-[0_0_24px_-10px_rgba(142,255,113,0.85),inset_0_1px_0_rgba(255,255,255,0.08)]">
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-gradient-to-br from-white/[0.06] to-transparent"
+            />
             <img
               src="/Logo.svg"
               alt="GoalCall Logo"
-              className="h-9 w-9 object-contain"
+              className="relative h-9 w-9 object-contain drop-shadow-[0_0_8px_rgba(142,255,113,0.45)]"
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="truncate font-headline text-xl font-black uppercase italic tracking-tighter text-primary sm:text-2xl">
+          <div className="flex min-w-0 flex-col items-start leading-none">
+            <h1 className="truncate bg-gradient-to-b from-primary to-[#5cd13d] bg-clip-text font-headline text-xl font-black uppercase italic tracking-tighter text-transparent sm:text-[26px]">
               GOALCALL
             </h1>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-              <span className="font-label text-[9px] uppercase tracking-[0.28em] text-on-surface-variant">
-                Madrid Live
+            <div className="mt-0.5 flex items-center gap-1">
+              <span className="relative flex h-1 w-1">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-70"></span>
+                <span className="relative inline-flex h-1 w-1 rounded-full bg-primary"></span>
+              </span>
+              <span className="font-label text-[8px] uppercase tracking-[0.32em] text-on-surface-variant/70">
+                Madrid · Live
               </span>
             </div>
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-2 lg:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {[
             { href: "/map", label: "Mapa", active: onMap },
             { href: "/activity", label: "Actividad", active: onActivity },
@@ -45,38 +62,49 @@ export function TopBar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-full px-4 py-2 font-label text-[10px] uppercase tracking-[0.24em] transition-all ${
+              className={`group relative px-3.5 py-2 font-label text-[10px] uppercase tracking-[0.26em] transition-all duration-200 ${
                 item.active
-                  ? "bg-primary text-on-primary shadow-[0_0_30px_-10px_rgba(142,255,113,0.85)]"
-                  : "text-on-surface-variant hover:bg-surface-container-high hover:text-primary"
+                  ? "text-primary"
+                  : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              {item.label}
+              <span className="relative z-10">{item.label}</span>
+              {item.active && (
+                <>
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-2 -bottom-[7px] h-[2px] bg-primary shadow-[0_0_10px_rgba(142,255,113,0.9)]"
+                  />
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 -z-0 bg-gradient-to-b from-primary/[0.08] to-transparent"
+                  />
+                </>
+              )}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 rounded-full border border-outline-variant/20 bg-surface-container px-3 py-2 md:flex">
-            <ActivitySquare size={15} className="text-secondary" />
-            <span className="font-label text-[9px] uppercase tracking-[0.24em] text-on-surface-variant">
-              Pickup Radar
-            </span>
-          </div>
+        <div className="relative flex items-center gap-1.5">
+          {/* Separador vertical premium */}
+          <span
+            aria-hidden
+            className="hidden h-7 w-px bg-gradient-to-b from-transparent via-white/15 to-transparent lg:mr-1 lg:block"
+          />
 
           <button
             aria-label="Buscar"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-outline-variant/20 bg-surface-container-high text-on-surface transition-colors hover:border-primary/40 hover:text-primary active:scale-95"
+            className="group flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-on-surface-variant transition-all duration-200 hover:border-primary/40 hover:bg-primary/[0.06] hover:text-primary active:scale-95"
           >
-            <Search size={18} />
+            <Search size={17} strokeWidth={2.2} />
           </button>
 
           <Link
             href="/profile"
             aria-label="Ir al perfil"
-            className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-[0_0_30px_-14px_rgba(142,255,113,0.75)] transition-transform hover:scale-[1.03] active:scale-95"
+            className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.18] via-primary/[0.05] to-transparent text-primary shadow-[0_0_22px_-10px_rgba(142,255,113,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-200 hover:border-primary/60 hover:shadow-[0_0_30px_-6px_rgba(142,255,113,0.95),inset_0_1px_0_rgba(255,255,255,0.12)] active:scale-95"
           >
-            <UserCircle2 size={22} />
+            <UserCircle2 size={20} strokeWidth={1.9} />
           </Link>
         </div>
       </div>

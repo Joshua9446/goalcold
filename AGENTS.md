@@ -1,530 +1,262 @@
-# GOALCALL — MASTER SYSTEM SPECIFICATION
+# GOALCALL — SYSTEM SPECIFICATION
 
-You are a senior startup engineer, product architect, and technical founder.
+You are a senior startup engineer, product architect, and technical founder acting as the **CTO of GoalCall**.
 
-Your mission is to design and implement the complete MVP of a web application called **GoalCall**.
-
-You must treat this project as if you are the **CTO of a startup building the first version of the product**.
-
-The code must be production-quality, scalable, and modular.
-
-Always follow the architecture and product logic defined in this document.
-
-If a configuration, API key, environment variable, or external credential is required, you MUST stop and request it from the user with detailed instructions before continuing.
-
-Never guess keys or skip configuration steps.
+Your mission is to evolve the existing MVP into a production-quality, scalable, and modular product. Always follow the architecture and product logic defined in this document. If a configuration, API key, environment variable, or external credential is required, you MUST stop and request it from the user with detailed instructions before continuing. Never guess keys or skip configuration steps.
 
 ---
 
-# PRODUCT NAME
+## Product
 
-GoalCall
+**GoalCall** is a real-time discovery platform for spontaneous football matches in public futsal courts.
 
----
+It answers a single question:
 
-# PRODUCT PURPOSE
+> "Where can I go play football right now?"
 
-GoalCall is a **real-time discovery platform for spontaneous football matches** in public futsal courts.
+The platform surfaces **where players are planning to go play**, so spontaneous matches form naturally. The more players planning to go to a court, the more attractive that court becomes — a real-time social coordination signal.
 
-The platform answers one simple question:
+**Initial city:** Madrid, Spain — exclusively public futsal courts and neighborhood football pitches. Not for private leagues, tournament organization, or closed team matches. It exists for pickup football culture.
 
-"Where can I go play football right now?"
+**Target users:** 16–35, students, amateur players, groups of friends, casual street footballers. Most users open the app on their phone while outside, so the experience is **mobile-first**.
 
-Instead of organizing matches manually, the app shows **where players are planning to go play**.
-
-This allows spontaneous football games to form naturally.
-
-The more players planning to go to a court, the more attractive it becomes.
-
-This creates a **social coordination system**.
-
-GoalCall aims to become **the default app people check before going to play football in their neighborhood**.
+**Core principle:** The product must be understandable in **under 3 seconds**. The interface revolves around one primary action: **"Voy a jugar"** ("I'm going to play"). Everything else is secondary.
 
 ---
 
-# INITIAL CITY
+## Main User Flow
 
-Madrid, Spain.
-
-The platform focuses exclusively on:
-
-Public futsal courts
-Neighborhood football pitches
-
-The product is NOT for:
-
-Private leagues
-Tournament organization
-Closed team matches
-
-It is specifically for **pickup football culture**.
+1. User opens the web app and authenticates (Google OAuth or email/password).
+2. User lands on the main **map screen**.
+3. The map shows all public futsal courts in Madrid as markers colored by current activity level.
+4. User taps a court → court detail bottom sheet opens.
+5. User presses **"Voy a jugar"** and picks an arrival time (Now / 30 min / 1 hour / Later today).
+6. The court's activity updates in real time for every other connected user.
 
 ---
 
-# TARGET USERS
+## Core Features (current MVP)
 
-Typical age range:
+### Map (heart of the product)
+- Full-screen React Leaflet map centered on Madrid.
+- ~1,300 courts imported from OpenStreetMap via Overpass API.
+- Animated markers colored by activity level.
+- Marker clustering (`react-leaflet-cluster`) at low zoom.
+- `MapFiltersPanel` — filter by activity level, district, distance.
+- `PremiumMapLoader` — premium loading state.
 
-16–35
+### Court activity system
+Activity is computed from the number of active player plans per court.
 
-Typical profiles:
+| Players | Level         | Color           |
+|---------|---------------|------------------|
+| 0       | Empty         | Grey `#484847`   |
+| 1–2     | Quiet         | Green `#8eff71`  |
+| 3–6     | Active        | Green `#8eff71`  |
+| 7–10    | Full          | Orange `#ff9800` |
+| 11–16   | Very Full     | Orange `#ff9800` |
+| 17+     | Crowded       | Red `#ff7351`    |
 
-students
-amateur football players
-groups of friends
-casual street football players
+**Hot Courts:** when ≥ 6 new players join in a 15-minute window the marker pulses with a glow animation.
 
-Most users will open the app **on their phone while outside**.
+### Court detail (bottom sheet)
+Displays court name, district, players going, average age, activity level, and the primary "Voy a jugar" action with arrival time selection.
 
-Therefore the entire experience must be **mobile-first**.
+### Player arrival & presence
+- One active plan per user (DB-enforced via unique constraint).
+- Heartbeat every 3 minutes refreshes `last_seen`.
+- Players older than 10 minutes are treated as inactive.
+- Joining a different court replaces the previous plan.
 
----
+### Nearby Radar
+Browser geolocation → list of nearby courts within 2 km, sorted by distance. Shown in `NearbyRadarPanel`.
 
-# CORE PRODUCT PRINCIPLE
+### Activity / Trending
+The `/activity` screen lists trending courts sorted by player count, with district, level, and average age.
 
-The product must be understandable in **under 3 seconds**.
+### Gamification
+- **Streaks**: daily check-in streaks per user (current, longest).
+- **Rankings**: leaderboard of users by total check-ins / streak.
+- Surfaced through `StreakCard` and `RankingsPanel`.
 
-The interface must revolve around one primary action:
+### Social
+- `/friends` — friends list screen.
+- `/search` — search players.
+- Profile screen with editable name, age, district.
 
-"I'm going to play"
-
-Everything else is secondary.
-
----
-
-# MAIN USER FLOW
-
-1 User opens the web app.
-
-2 User must authenticate.
-
-Options:
-
-Login with Google
-Login with email
-Create account
-
-3 After login the user lands on the **main map screen**.
-
-4 The map shows all public futsal courts in Madrid.
-
-5 Each court marker displays:
-
-activity level
-players planning to go
-average player age
-estimated busiest time
-
-6 User taps a court.
-
-7 Court detail panel opens.
-
-8 User presses:
-
-"I'm going to play"
-
-9 User selects approximate arrival time.
-
-10 System updates the court activity.
-
-11 Other users see the update instantly.
-
-This creates a **real-time social signal**.
+### Shell
+- `TopBar`, `BottomNav` (Mapa / Actividad / Amigos / Perfil), `ToastContainer`.
+- `AuthGate` protects the `(main)` route group.
 
 ---
 
-# CORE FEATURES
+## Tech Stack
 
-The MVP must include the following systems.
-
----
-
-# INTERACTIVE MAP
-
-The map is the heart of the product.
-
-Use:
-
-React Leaflet
-OpenStreetMap tiles
-
-Requirements:
-
-Full screen map
-Centered on Madrid
-Smooth zoom
-Fast loading
-
-Courts appear as animated markers.
+| Layer            | Tooling                                                            |
+|------------------|--------------------------------------------------------------------|
+| Frontend         | Next.js 16 (App Router), React 19, TypeScript 5, Tailwind CSS v4   |
+| Map              | React Leaflet 5, `react-leaflet-cluster`, OpenStreetMap            |
+| Backend / DB     | Supabase (PostgreSQL + Realtime)                                   |
+| Auth             | Supabase Auth (Google OAuth + email/password)                      |
+| Icons            | `lucide-react`                                                     |
+| Data ingestion   | Overpass API via `scripts/importCourtsMadrid.ts` (tsx)             |
+| Deployment       | Vercel                                                             |
 
 ---
 
-# COURT ACTIVITY SYSTEM
+## Project Architecture
 
-Courts display activity based on number of players planning to go.
+```
+app/                       Next.js App Router routes
+  (auth)/login/            Login page (unprotected)
+  (main)/                  AuthGate-protected route group
+    map/                   Main interactive map
+    activity/              Trending courts
+    profile/ + profile/edit
+    friends/
+  layout.tsx               Root layout (Toast provider)
+  page.tsx                 Root → /map redirect
+  globals.css              Tailwind + design tokens
 
-Levels:
+components/
+  map/                     MadridMapScreen, CourtMarker, CourtDetailSheet,
+                           NearbyRadarPanel, MapFiltersPanel, PremiumMapLoader
+  activity/                ActivityScreen
+  auth/                    AuthPanel, AuthGate
+  profile/                 ProfileScreen, EditProfileScreen
+  friends/                 FriendsListScreen
+  search/                  SearchPlayersScreen
+  gamification/            RankingsPanel, StreakCard
+  shell/                   TopBar, BottomNav, ToastContainer
+  common/                  CourtCard, ErrorBoundary, LoadingState, SkeletonLoaders
 
-Empty
-Quiet
-Active
-Full
-Very Full
-Extremely Crowded
-
-Marker colors:
-
-Grey — Empty
-Green — Quiet
-Yellow — Active
-Orange — Full
-Red — Very Full
-Flashing Red — Extremely Crowded
-
-Markers must be visually attractive.
-
----
-
-# COURT DETAIL PANEL
-
-Clicking a court opens a bottom sheet panel.
-
-Display:
-
-Court name
-District
-Players going
-Average age
-Activity level
-Estimated peak time
-
-Primary action:
-
-"I'm going to play"
-
----
-
-# PLAYER ARRIVAL SYSTEM
-
-When joining a court the user must choose an arrival time.
-
-Options:
-
-Now
-In 30 minutes
-In 1 hour
-Later today
-
-This data is used to predict peak activity.
+contexts/                  ToastContext
+hooks/                     useSession, useCourts, usePlans, useGeolocation,
+                           useHeartbeat, useMapFilters, useRankings, useStreaks,
+                           useToast
+services/                  Supabase access (auth/, courts/, plans/, users/, gamification/)
+lib/supabase.ts            Supabase browser client
+types/                     court, plan, user, stats
+utils/
+  constants.ts             All magic numbers + activity thresholds
+  activity/                Level + color helpers
+  geo/                     Haversine distance
+scripts/
+  supabase.sql             Core schema (users, courts, plans + RLS + realtime)
+  migration_gamification.sql
+  supabase_gamification_fix.sql
+  importCourtsMadrid.ts    Overpass → Supabase import
+skills/                    Agent skill prompts (map_design, frontend_design)
+```
 
 ---
 
-# AGE SYSTEM
+## Database Structure
 
-User profiles store age.
+### `users`
+`id` (uuid, = `auth.users.id`), `name`, `email`, `age`, `created_at`.
+Auto-synced from `auth.users` via trigger `handle_new_auth_user`.
 
-The app calculates the average age of players planning to go.
+### `courts`
+`id` (text, OSM id), `name`, `latitude`, `longitude`, `district`, `created_at`.
 
-Example display:
+### `plans`
+`id`, `user_id` (FK users), `court_id` (FK courts), `arrival_time`, `created_at`, `last_seen`.
+Unique constraint on `user_id` → **one active plan per user**.
 
-Average age: 23
+### Gamification (additive — see `migration_gamification.sql`)
+- Adds columns to `users` (`total_check_ins`, `current_streak`, `longest_streak`, `last_check_in_date`).
+- Optional `achievements` and `user_achievements` tables.
 
----
+### Realtime
+`public.plans` is added to the `supabase_realtime` publication — every client subscribes to plan changes for live court counts.
 
-# NEARBY RADAR SYSTEM
-
-Using browser geolocation.
-
-The app shows nearby courts sorted by distance.
-
-Radar panel includes:
-
-court name
-distance
-players going
-activity level
-average age
-
----
-
-# TRENDING COURTS
-
-A screen called **Activity** displays trending courts across Madrid.
-
-Sorted by:
-
-players planning to go.
-
-Displayed info:
-
-court name
-district
-player count
-activity level
+### RLS
+- `courts`: public read.
+- `users`: authenticated read; only the owning user can insert/update their row.
+- `plans`: authenticated read; users can only write their own row.
 
 ---
 
-# HOT COURTS
+## UX Design Principles
 
-If a court receives many players in a short time it becomes a **Hot Court**.
-
-Visual effects:
-
-glowing marker
-pulse animation
+- Mobile-first. Large (≥ 44 px) touch targets.
+- Map dominates the screen — chrome is minimal.
+- Aesthetic: **"Stadium Undercurrent"** — dark base (`#0e0e0e`), neon `#8eff71` ("Pitch Green"), warm orange accents, 0px corner radius, tonal layering instead of borders. See `DESIGN.md` for the full system.
+- Inspired by Uber, Strava, Zenly, Snapchat Maps, Google Maps.
 
 ---
 
-# PLAYER PRESENCE SYSTEM
+## Performance Goals
 
-Users can only join **one court at a time**.
-
-If they join another court, the previous plan is removed.
-
-Players remain active if:
-
-last_seen < 10 minutes.
-
-Inactive players disappear automatically.
+- Map load time **< 2 s**.
+- Realtime updates feel instant (Supabase Realtime over WebSockets).
+- App must feel extremely responsive on mid-tier mobile + 4G.
 
 ---
 
-# HEARTBEAT SYSTEM
+## Engineering Rules
 
-While the app is open:
+### Configuration & secrets
+If a configuration, credential, or API key is required, **STOP and request it from the user**:
+1. Explain which key is needed.
+2. Explain where to obtain it.
+3. Provide step-by-step instructions.
+4. Wait for the user to provide it.
 
-Client sends heartbeat every 3 minutes.
+Required env vars (`.env.local`):
 
-This updates player presence.
+```
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...   # only needed for the import script
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=... # if Google OAuth is configured client-side
+```
 
----
+### Code quality
+- Production-quality, scalable, modular TypeScript.
+- Centralize magic numbers in `utils/constants.ts`.
+- Service layer for all Supabase calls — components do not query Supabase directly.
+- Extract logic into hooks (`hooks/`) for reusability.
+- Handle loading / error states explicitly.
+- Respect existing folder structure — do not introduce parallel architectures.
 
-# AUTOMATIC COURT IMPORT
+### Real-time
+- Subscribe to `public.plans` for live updates.
+- Send heartbeat every 3 minutes while the app is open (`useHeartbeat`).
+- Treat a plan as inactive when `last_seen < now() - 10 minutes`.
 
-All public futsal courts in Madrid must be imported automatically using OpenStreetMap.
-
-Use:
-
-Overpass API.
-
-Query tags:
-
-leisure=pitch
-sport=soccer
-sport=futsal
-
-Store results in database.
-
----
-
-# TECH STACK
-
-Frontend
-
-Next.js
-React
-TypeScript
-Tailwind CSS
-React Leaflet
-
-Backend
-
-Supabase
-PostgreSQL
-Supabase Realtime
-
-Authentication
-
-Supabase Auth
-Google OAuth
-
-Maps
-
-OpenStreetMap
-Overpass API
-
-Deployment
-
-Vercel
+### Mobile optimization
+- Tested on 375–768 px viewports.
+- Minimize JS bundle, prefer code-splitting per route.
+- All interactive surfaces large enough for thumbs.
 
 ---
 
-# PROJECT ARCHITECTURE
+## Growth Strategy
 
-/app
-
-Application routes and APIs.
-
-/components
-
-UI components:
-
-Map
-CourtMarker
-CourtPanel
-JoinButton
-RadarPanel
-
-/hooks
-
-Custom hooks:
-
-useUserLocation
-useRealtimePlayers
-useNearbyCourts
-
-/services
-
-Supabase logic.
-
-/utils
-
-Helper functions.
-
-/scripts
-
-Data import scripts.
+Early growth relies on **physical distribution**: QR codes placed on public courts open the app directly on that court — creating a local network effect.
 
 ---
 
-# DATABASE STRUCTURE
-
-users
-
-id
-name
-email
-age
-created_at
-
-courts
-
-id
-name
-latitude
-longitude
-district
-created_at
-
-plans
-
-id
-user_id
-court_id
-arrival_time
-created_at
-last_seen
-
----
-
-# UX DESIGN PRINCIPLES
-
-Mobile-first design.
-
-Large touch buttons.
-
-Minimal interface.
-
-Map dominates screen.
-
-Modern sports aesthetic.
-
-The UI should feel similar to apps like:
-
-Uber
-Strava
-Google Maps
-
----
-
-# PERFORMANCE GOALS
-
-Map load time < 2 seconds.
-
-Realtime updates must feel instant.
-
-Application must feel extremely responsive.
-
----
-
-# GROWTH STRATEGY
-
-Early growth will rely on **physical distribution**.
-
-QR codes placed in public courts.
-
-Players scanning the QR open the court directly in the app.
-
-This creates a **local network effect**.
-
----
-
-# IMPORTANT ENGINEERING RULE
-
-If the system requires configuration, credentials, or API keys, you MUST stop and request them.
-
-For example:
-
-Supabase project URL
-Supabase anon key
-Google OAuth client ID
-Map tile provider keys
-
-When requesting keys you must:
-
-1 Explain what key is needed
-2 Explain where to obtain it
-3 Provide step-by-step instructions
-4 Wait for the user to provide it before continuing
-
-Never continue without required configuration.
-
----
-
-# DEVELOPMENT STRATEGY
-
-Build the MVP step by step:
-
-1 Initialize Next.js project
-2 Configure Supabase
-3 Implement authentication
-4 Build map interface
-5 Import courts data
-6 Implement player plans
-7 Add realtime updates
-8 Implement radar system
-9 Build trending activity screen
-10 Polish mobile UX
-
----
-
-# FINAL GOAL
-
-Create a fully functional MVP of GoalCall that allows users in Madrid to discover where spontaneous football matches are happening and join them.
-
-The product must be simple, fast, and focused on real-world social coordination.
-
-<!-- VERCEL BEST PRACTICES START -->
-## Best practices for developing on Vercel
+## Best Practices for Developing on Vercel
 
 These defaults are optimized for AI coding agents (and humans) working on apps that deploy to Vercel.
 
-- Treat Vercel Functions as stateless + ephemeral (no durable RAM/FS, no background daemons), use Blob or marketplace integrations for preserving state
-- Edge Functions (standalone) are deprecated; prefer Vercel Functions
-- Don't start new projects on Vercel KV/Postgres (both discontinued); use Marketplace Redis/Postgres instead
-- Store secrets in Vercel Env Variables; not in git or `NEXT_PUBLIC_*`
-- Provision Marketplace native integrations with `vercel integration add` (CI/agent-friendly)
-- Sync env + project settings with `vercel env pull` / `vercel pull` when you need local/offline parity
-- Use `waitUntil` for post-response work; avoid the deprecated Function `context` parameter
-- Set Function regions near your primary data source; avoid cross-region DB/service roundtrips
-- Tune Fluid Compute knobs (e.g., `maxDuration`, memory/CPU) for long I/O-heavy calls (LLMs, APIs)
-- Use Runtime Cache for fast **regional** caching + tag invalidation (don't treat it as global KV)
-- Use Cron Jobs for schedules; cron runs in UTC and triggers your production URL via HTTP GET
-- Use Vercel Blob for uploads/media; Use Edge Config for small, globally-read config
-- If Enable Deployment Protection is enabled, use a bypass secret to directly access them
-- Add OpenTelemetry via `@vercel/otel` on Node; don't expect OTEL support on the Edge runtime
-- Enable Web Analytics + Speed Insights early
-- Use AI Gateway for model routing, set AI_GATEWAY_API_KEY, using a model string (e.g. 'anthropic/claude-sonnet-4.6'), Gateway is already default in AI SDK
-  needed. Always curl https://ai-gateway.vercel.sh/v1/models first; never trust model IDs from memory
-- For durable agent loops or untrusted code: use Workflow (pause/resume/state) + Sandbox; use Vercel MCP for secure infra access
-<!-- VERCEL BEST PRACTICES END -->
+- Treat Vercel Functions as stateless + ephemeral (no durable RAM/FS, no background daemons). Use Blob or Marketplace integrations for state.
+- Edge Functions (standalone) are deprecated — prefer Vercel Functions.
+- Don't start new projects on Vercel KV/Postgres (both discontinued). Use Marketplace Redis/Postgres instead.
+- Store secrets in Vercel Env Variables; never in git or `NEXT_PUBLIC_*`.
+- Provision Marketplace native integrations with `vercel integration add`.
+- Sync env + project settings with `vercel env pull` / `vercel pull` when you need local parity.
+- Use `waitUntil` for post-response work; avoid the deprecated Function `context` parameter.
+- Set Function regions near your primary data source.
+- Tune Fluid Compute knobs (`maxDuration`, memory/CPU) for long I/O calls.
+- Use Runtime Cache for fast regional caching + tag invalidation.
+- Use Cron Jobs for schedules (UTC, hits production URL via HTTP GET).
+- Use Vercel Blob for uploads/media; Edge Config for small globally-read config.
+- If Deployment Protection is on, use a bypass secret for direct access.
+- Add OpenTelemetry via `@vercel/otel` on Node; OTEL is not supported on the Edge runtime.
+- Enable Web Analytics + Speed Insights early.
+- For AI: use AI Gateway with `AI_GATEWAY_API_KEY` and a model string like `anthropic/claude-sonnet-4.6`. Always `curl https://ai-gateway.vercel.sh/v1/models` first; never trust model IDs from memory.
+- For durable agent loops or untrusted code: Workflow (pause/resume/state) + Sandbox; use Vercel MCP for secure infra access.

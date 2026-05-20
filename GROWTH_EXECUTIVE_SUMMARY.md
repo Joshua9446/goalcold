@@ -106,7 +106,7 @@ Si solo pudieras hacer 1 feature ahora, **sería Gamificación** porque:
 ✅ **Máximo ROI:** 1 developer = 1 week FTE  
 ✅ **Standalone:** No requiere agregar features más adelante  
 
-**Blueprint completo en:** `GAMIFICATION_BLUEPRINT.md`
+> Nota: ya implementado. Ver `services/gamification/`, `components/gamification/` y `scripts/migration_gamification.sql`.
 
 ```
 1. DB migration (30 min)
@@ -174,9 +174,8 @@ Risk: Low
 
 ## 🎯 Próximo Paso
 
-1. **Revisa `GROWTH_ROADMAP.md`** para análisis detallado
-2. **Revisa `GAMIFICATION_BLUEPRINT.md`** para implementación completa
-3. **Decide:** ¿Hacemos Gamificación ahora? Toma 1 día.
+1. **Revisa `GROWTH_ROADMAP.md`** para análisis detallado.
+2. **Decide la siguiente palanca de crecimiento** (gamificación ya está implementada).
 
 Si dices "sí", puedo empezar inmediatamente:
 - Crear SQL migrations
