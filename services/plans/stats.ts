@@ -1,12 +1,11 @@
 "use client";
 
 import {
-  ARRIVAL_UPDATE_COOLDOWN_MS,
-  CHECKIN_COOLDOWN_MS,
   HOT_COURT_THRESHOLD,
   HOT_COURT_WINDOW_MINUTES,
   INTENT_LATER_MAX_MIN,
-  PLAYER_INACTIVE_AFTER_MS,
+  INTENT_LATER_START_DELAY_MIN,
+  PLAN_VALIDITY_MIN,
 } from "@/utils/constants";
 import type { CourtStats } from "@/types/stats";
 import type { IntentTier } from "@/types/plan";
@@ -15,7 +14,6 @@ import {
   computeLifecycle,
   countsTowardActivity,
   intentTierToEta,
-  validateArrivalTime,
 } from "@/utils/checkin";
 
 /**
@@ -31,14 +29,14 @@ export function arrivalChoiceToEta(choice: ArrivalChoice): Date {
 /**
  * Compute court stats from the plans table.
  *
- * REAL-TIME INTENT RULES:
- *  - Pull every plan whose heartbeat is fresh enough to potentially count.
- *  - Run the lifecycle classifier on each row.
- *  - Count ONLY rows whose lifecycle is ACTIVE (present or imminent).
- *  - INCOMING-but-distant and EXPIRED plans are excluded from court load.
- *  - HOT status counts only ACTIVE/IMMINENT joins within the hot window.
- *
- * Data-integrity rule: when in doubt, exclude.
+ * TRUST-THE-USER LIFECYCLE (see utils/checkin/lifecycle.ts):
+ *  - Pull every plan still inside its potential lifecycle window
+ *    (`created_at >= now − (later_delay + validity)`).
+ *  - Run the time-based lifecycle classifier on each row.
+ *  - Count ONLY rows whose lifecycle is ACTIVE
+ *    (their start-delay has elapsed and the 2-hour validity window is open).
+ *  - WAITING (incoming) and EXPIRED plans are excluded from court load.
+ *  - HOT status counts ACTIVE joins inside the hot window.
  */
 export async function getCourtStats(options?: {
   hotWindowMinutes?: number;
@@ -49,15 +47,18 @@ export async function getCourtStats(options?: {
 
   const supabase = supabaseBrowser();
   const now = Date.now();
-  // Pull anything whose heartbeat could still be valid. Lifecycle filter
-  // below narrows to true presence.
-  const presenceSince = new Date(now - PLAYER_INACTIVE_AFTER_MS).toISOString();
+  // Pull every plan still inside its potential lifecycle window. The widest
+  // tier ("later") starts counting 60 min after creation and stays active for
+  // PLAN_VALIDITY_MIN, so anything older than that ceiling is guaranteed expired.
+  const maxLifetimeMs =
+    (INTENT_LATER_START_DELAY_MIN + PLAN_VALIDITY_MIN) * 60 * 1000;
+  const createdSince = new Date(now - maxLifetimeMs).toISOString();
   const hotSince = new Date(now - hotWindowMinutes * 60 * 1000).toISOString();
 
   const { data, error } = await supabase
     .from("plans")
     .select("court_id,arrival_time,created_at,last_seen,users:users(age)")
-    .gte("last_seen", presenceSince);
+    .gte("created_at", createdSince);
 
   if (error) throw error;
 
@@ -84,7 +85,7 @@ export async function getCourtStats(options?: {
   for (const r of rows) {
     const lifecycle = computeLifecycle({
       arrival_time: r.arrival_time,
-      last_seen: r.last_seen,
+      created_at: r.created_at,
       now,
     });
 
@@ -135,124 +136,36 @@ export async function getCourtStats(options?: {
   return out;
 }
 
-const ARRIVAL_UPDATE_KEY = "goalcall:lastArrivalUpdateAt";
-
 /**
  * Create / refresh the caller's check-in.
  *
- * ANTI-SPAM enforcement (client-side, complementary to DB unique constraint):
- *  - One active check-in per user (DB).
- *  - Cooldown between different-court check-ins (CHECKIN_COOLDOWN_MS).
- *  - Cooldown between arrival-time updates on the same court
- *    (ARRIVAL_UPDATE_COOLDOWN_MS).
+ * All validation + anti-spam runs in the `create_or_refresh_plan` Postgres
+ * function (see scripts/migration_realtime_checkins.sql). The client just
+ * forwards the chosen tier and surfaces any error message back to the user.
  *
- * VALIDATION:
- *  - Arrival time must satisfy validateArrivalTime() — no plans beyond 2h.
+ * Enforced server-side:
+ *  - Authentication
+ *  - Arrival time inside [-30 min .. +120 min] envelope
+ *  - 2-min cooldown between different-court check-ins
+ *  - 30-s cooldown between arrival-time updates on the same court
+ *  - One active plan per user (DB unique constraint)
  */
 export async function createPlan(params: {
   courtId: string;
   choice: ArrivalChoice;
 }) {
   const supabase = supabaseBrowser();
-  const {
-    data: { user },
-    error: userErr,
-  } = await supabase.auth.getUser();
-  if (userErr) throw userErr;
-  if (!user) throw new Error("Not authenticated");
 
-  const eta = arrivalChoiceToEta(params.choice);
-  const validationError = validateArrivalTime(eta);
-  if (validationError) throw new Error(validationError);
+  const eta = arrivalChoiceToEta(params.choice).toISOString();
 
-  // Look up existing plan to enforce cooldowns.
-  const { data: existing, error: existingErr } = await supabase
-    .from("plans")
-    .select("court_id,arrival_time,created_at,last_seen")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (existingErr) throw existingErr;
+  const { data, error } = await supabase.rpc("create_or_refresh_plan", {
+    p_court_id: params.courtId,
+    p_arrival_time: eta,
+  });
 
-  const now = Date.now();
-
-  if (existing) {
-    const createdAt = new Date(existing.created_at).getTime();
-    if (existing.court_id !== params.courtId) {
-      const age = now - createdAt;
-      if (age < CHECKIN_COOLDOWN_MS) {
-        const secs = Math.ceil((CHECKIN_COOLDOWN_MS - age) / 1000);
-        throw new Error(
-          `Espera ${secs}s antes de cambiar de pista.`
-        );
-      }
-    } else {
-      const lastArrivalUpdate = readArrivalUpdateMark(user.id);
-      if (lastArrivalUpdate && now - lastArrivalUpdate < ARRIVAL_UPDATE_COOLDOWN_MS) {
-        const secs = Math.ceil(
-          (ARRIVAL_UPDATE_COOLDOWN_MS - (now - lastArrivalUpdate)) / 1000
-        );
-        throw new Error(
-          `Espera ${secs}s antes de cambiar tu hora de llegada.`
-        );
-      }
-    }
-  }
-
-  // If switching courts, drop the previous plan so created_at refreshes —
-  // otherwise the unique-constraint upsert preserves the old created_at and
-  // breaks the cooldown semantics.
-  if (existing && existing.court_id !== params.courtId) {
-    const { error: deleteErr } = await supabase
-      .from("plans")
-      .delete()
-      .eq("user_id", user.id);
-    if (deleteErr) throw deleteErr;
-  }
-
-  const etaIso = eta.toISOString();
-  const nowIso = new Date(now).toISOString();
-
-  const { data, error } = await supabase
-    .from("plans")
-    .upsert(
-      {
-        user_id: user.id,
-        court_id: params.courtId,
-        arrival_time: etaIso,
-        last_seen: nowIso,
-      },
-      { onConflict: "user_id" }
-    )
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  writeArrivalUpdateMark(user.id, now);
-
+  if (error) throw new Error(error.message);
   return data;
 }
 
 // Re-export so callers can read the hard ceiling without reaching into utils.
 export { INTENT_LATER_MAX_MIN };
-
-function readArrivalUpdateMark(userId: string): number | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(`${ARRIVAL_UPDATE_KEY}:${userId}`);
-    if (!raw) return null;
-    const n = Number.parseInt(raw, 10);
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeArrivalUpdateMark(userId: string, ts: number): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(`${ARRIVAL_UPDATE_KEY}:${userId}`, String(ts));
-  } catch {
-    // ignore quota / privacy-mode failures
-  }
-}

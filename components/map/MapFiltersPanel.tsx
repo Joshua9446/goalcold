@@ -320,7 +320,11 @@ export function MapFiltersPanel({
           </button>
           <button
             onClick={onClose}
-            className="flex-[2] px-4 py-3 cta-primary rounded-2xl font-semibold text-[14px] transition-all active:scale-[0.98] hover:brightness-110"
+            className="flex-[2] px-4 py-3 rounded-2xl font-semibold text-[14px] text-[#03110a] border border-white/[0.18] transition-all active:scale-[0.98] hover:brightness-110"
+            style={{
+              background:
+                "linear-gradient(135deg, #b6ff9d 0%, #8eff71 45%, #49b732 100%)",
+            }}
           >
             Aplicar
           </button>

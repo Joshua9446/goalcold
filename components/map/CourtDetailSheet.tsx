@@ -101,13 +101,16 @@ export function CourtDetailSheet({
                     />
                     {levelLabel}
                   </span>
-                  {players >= 8 && (
+                  {stats?.hot && (
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold bg-[#ff3b30]/15 text-[#ff7a6a]">
                       🔥 Hot
                     </span>
                   )}
                 </div>
-                <h2 className="text-[22px] font-semibold tracking-tight text-white leading-tight truncate">
+                <h2
+                  className="text-[22px] font-semibold tracking-tight text-white leading-[1.18] line-clamp-2 [text-wrap:balance]"
+                  title={court.name}
+                >
                   {court.name}
                 </h2>
                 <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-[#9aa3ad]">

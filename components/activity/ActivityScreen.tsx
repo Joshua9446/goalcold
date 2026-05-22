@@ -5,6 +5,7 @@ import { getCourts } from "@/services/courts";
 import type { Court } from "@/types/court";
 import type { CourtStats } from "@/types/stats";
 import { getCourtStats } from "@/services/plans";
+import { MyPlanCard } from "@/components/plan/MyPlanCard";
 import { RankingsPanel } from "@/components/gamification/RankingsPanel";
 import { ActivityListSkeleton } from "@/components/common/SkeletonLoaders";
 import { supabaseBrowser } from "@/lib/supabase";
@@ -74,6 +75,14 @@ export function ActivityScreen() {
           <br />
           Tendencia
         </h2>
+      </section>
+
+      {/* My active plan — quick access + "No voy" cancel */}
+      <section className="px-6 pt-4 pb-2 bg-surface-container-low">
+        <h3 className="font-label text-[10px] text-outline uppercase tracking-widest mb-3">
+          Tu plan
+        </h3>
+        <MyPlanCard />
       </section>
 
       {/* Tab Selector */}

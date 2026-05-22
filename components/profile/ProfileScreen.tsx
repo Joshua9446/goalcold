@@ -7,6 +7,7 @@ import type { DbUser } from "@/types/user";
 import { ProfileSectionSkeleton } from "@/components/common/SkeletonLoaders";
 import { useEffect, useMemo, useState } from "react";
 import { StreakCard } from "@/components/gamification/StreakCard";
+import { MyPlanCard } from "@/components/plan/MyPlanCard";
 
 export function ProfileScreen() {
   const supabase = useMemo(() => supabaseBrowser(), []);
@@ -119,31 +120,7 @@ export function ProfileScreen() {
       {/* Current Match Card */}
       <section className="mb-16">
         <h3 className="font-headline text-2xl font-bold uppercase tracking-tight mb-6">Actividad Actual</h3>
-        <div className="bg-gradient-to-br from-secondary/20 to-secondary/5 p-8 border-2 border-secondary/30">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <div className="font-label text-[10px] uppercase tracking-widest text-secondary mb-2">Jugando AHORA:</div>
-              <h4 className="font-headline text-3xl font-black uppercase">Pista Central</h4>
-            </div>
-            <div className="bg-secondary text-on-secondary px-3 py-1 font-label font-bold text-xs uppercase">EN VIVO</div>
-          </div>
-          <div className="grid grid-cols-2 gap-6">
-            <div>
-              <div className="font-label text-[10px] uppercase tracking-widest text-outline mb-2">Ubicación</div>
-              <p className="font-body text-lg font-bold flex items-center gap-2">
-                <span className="material-symbols-outlined">location_on</span>
-                Polideportivo Chamberí
-              </p>
-            </div>
-            <div>
-              <div className="font-label text-[10px] uppercase tracking-widest text-outline mb-2">Jugadores</div>
-              <p className="font-body text-lg font-bold flex items-center gap-2">
-                <span className="material-symbols-outlined">groups</span>
-                14 / 16
-              </p>
-            </div>
-          </div>
-        </div>
+        <MyPlanCard />
       </section>
 
       {/* Settings */}

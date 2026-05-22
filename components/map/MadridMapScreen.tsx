@@ -5,8 +5,7 @@ import { CourtDetailSheet } from "@/components/map/CourtDetailSheet";
 import { CourtMarker } from "@/components/map/CourtMarker";
 import { MapFiltersPanel } from "@/components/map/MapFiltersPanel";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { useHeartbeat } from "@/hooks/useHeartbeat";
-import { useMapFilters } from "@/hooks/useMapFilters";
+import { useMapFiltersContext } from "@/contexts/MapFiltersContext";
 import { getCourts } from "@/services/courts";
 import type { Court } from "@/types/court";
 import type { CourtStats } from "@/types/stats";
@@ -15,6 +14,12 @@ import { supabaseBrowser } from "@/lib/supabase";
 import { haversineKm } from "@/utils/geo";
 import { Crosshair } from "lucide-react";
 import { PremiumMapLoader } from "@/components/map/PremiumMapLoader";
+import {
+  SEARCH_OPEN_CHANGE_EVENT,
+  SEARCH_SELECT_EVENT,
+  type SearchOpenChangeDetail,
+  type SearchSelectDetail,
+} from "@/components/shell/SearchBar";
 import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Pane, TileLayer, useMap, useMapEvents } from "react-leaflet";
@@ -34,12 +39,12 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 // ─────────────────────────────────────────────────────────────────────────
 function labelsOpacityForZoom(zoom: number): number {
   if (zoom < 12) return 0;
-  if (zoom < 13) return 0.35;
-  if (zoom < 14) return 0.55;
-  if (zoom < 15) return 0.68;
-  if (zoom < 16) return 0.78;
-  if (zoom < 17) return 0.85;
-  return 0.92;
+  if (zoom < 13) return 0.55;
+  if (zoom < 14) return 0.72;
+  if (zoom < 15) return 0.82;
+  if (zoom < 16) return 0.9;
+  if (zoom < 17) return 0.95;
+  return 1.0;
 }
 
 function MapLabelsLayer() {
@@ -56,14 +61,16 @@ function MapLabelsLayer() {
     <Pane name="map-labels" style={{ zIndex: 350, pointerEvents: "none" }}>
       <TileLayer
         attribution=""
-        url="https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png"
+        url="https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png"
         subdomains={["a", "b", "c", "d"]}
         maxZoom={19}
         maxNativeZoom={19}
         opacity={opacity}
         updateWhenZooming={false}
-        updateWhenIdle={true}
-        keepBuffer={4}
+        updateWhenIdle={false}
+        keepBuffer={12}
+        updateInterval={60}
+        crossOrigin="anonymous"
       />
     </Pane>
   );
@@ -100,6 +107,70 @@ const hotCourtStyle = `
   }
 `;
 
+// Cluster icon factory — stateless. Definida a nivel módulo para que su
+// referencia sea estable; así MarkerClusterGroup no recrea su estado interno
+// al cambiar stats en realtime.
+function clusterIconCreate(cluster: { getChildCount: () => number }) {
+  const count = cluster.getChildCount();
+  const size = count > 100 ? 54 : count > 50 ? 48 : 42;
+  return L.divIcon({
+    html: `
+      <div style="
+        position: relative;
+        width: ${size}px;
+        height: ${size}px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      ">
+        <div style="
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(circle at 30% 28%, #a8ff8c 0%, #8eff71 55%, #5cd13d 100%);
+          border: 1.75px solid rgba(255, 255, 255, 0.92);
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 700;
+          color: #0d2400;
+          font-size: ${size > 46 ? 16 : 14}px;
+          box-shadow:
+            0 0 26px 2px rgba(142, 255, 113, 0.32),
+            0 12px 28px -8px rgba(0, 0, 0, 0.6),
+            0 4px 10px rgba(0, 0, 0, 0.35),
+            inset 0 1px 0 rgba(255, 255, 255, 0.4),
+            inset 0 -2px 6px rgba(0, 0, 0, 0.18);
+          font-family: var(--font-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+          letter-spacing: -0.02em;
+          transform: translateZ(0);
+        ">
+          ${count}
+        </div>
+      </div>
+    `,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    className: "cluster-icon",
+  });
+}
+
+function FlyToController({
+  target,
+  onConsumed,
+}: {
+  target: [number, number] | null;
+  onConsumed: () => void;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (!target) return;
+    map.flyTo(target, 16, { animate: true, duration: 1.1 });
+    onConsumed();
+  }, [target, map, onConsumed]);
+  return null;
+}
+
 function RecenterButton({ target }: { target: [number, number] | null }) {
   const map = useMap();
   return (
@@ -134,13 +205,24 @@ function FixLeafletIcons() {
 export function MadridMapScreen() {
   const supabase = useMemo(() => supabaseBrowser(), []);
   const geo = useGeolocation();
-  const mapFilters = useMapFilters();
-  useHeartbeat(true);
+  const mapFilters = useMapFiltersContext();
 
   const [courts, setCourts] = useState<Court[]>([]);
   const [statsByCourt, setStatsByCourt] = useState<Record<string, CourtStats>>({});
   const [selected, setSelected] = useState<Court | null>(null);
   const [loading, setLoading] = useState(true);
+  const [flyTarget, setFlyTarget] = useState<[number, number] | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    function onSearchOpenChange(e: Event) {
+      const detail = (e as CustomEvent<SearchOpenChangeDetail>).detail;
+      setSearchOpen(Boolean(detail?.open));
+    }
+    window.addEventListener(SEARCH_OPEN_CHANGE_EVENT, onSearchOpenChange);
+    return () =>
+      window.removeEventListener(SEARCH_OPEN_CHANGE_EVENT, onSearchOpenChange);
+  }, []);
 
   const refreshStats = useCallback(async () => {
     const next = await getCourtStats();
@@ -188,6 +270,20 @@ export function MadridMapScreen() {
     };
   }, [supabase, refreshStats]);
 
+  // Listen for court selections coming from the global SearchBar
+  useEffect(() => {
+    const onSearchSelect = (e: Event) => {
+      const detail = (e as CustomEvent<SearchSelectDetail>).detail;
+      if (!detail?.courtId) return;
+      const court = courts.find((c) => c.id === detail.courtId);
+      if (!court) return;
+      setSelected(court);
+      setFlyTarget([court.latitude, court.longitude]);
+    };
+    window.addEventListener(SEARCH_SELECT_EVENT, onSearchSelect);
+    return () => window.removeEventListener(SEARCH_SELECT_EVENT, onSearchSelect);
+  }, [courts]);
+
   const userPos: [number, number] | null =
     geo.status === "ready" ? [geo.coords.lat, geo.coords.lng] : null;
 
@@ -209,10 +305,26 @@ export function MadridMapScreen() {
     return courtsDistricts.length > 0 ? courtsDistricts : DEFAULT_MADRID_DISTRICTS;
   }, [courts]);
 
-  // Aplicar filtros a los courts
+  // Aplicar filtros a los courts. Dependemos sólo de filterCourts (estable
+  // mientras los filtros no cambien) en vez del objeto mapFilters completo,
+  // que se recrea en cada render del provider y dispararía un refiltrado de
+  // ~1.300 courts cada vez que cambia, por ejemplo, isOpen.
+  const filterCourts = mapFilters.filterCourts;
   const filteredCourts = useMemo(() => {
-    return mapFilters.filterCourts(courts, statsByCourt, userPos);
-  }, [courts, statsByCourt, userPos, mapFilters]);
+    return filterCourts(courts, statsByCourt, userPos);
+  }, [courts, statsByCourt, userPos, filterCourts]);
+
+  // Handler estable de selección por id — permite a CourtMarker estar
+  // memoizado y mantener idéntica la prop onSelect entre renders.
+  const handleSelectCourt = useCallback(
+    (courtId: string) => {
+      const found = courts.find((c) => c.id === courtId);
+      if (found) setSelected(found);
+    },
+    [courts]
+  );
+
+  const handleFlyConsumed = useCallback(() => setFlyTarget(null), []);
 
   // Total de jugadores activos en vivo en Madrid (suma de planes activos)
   const liveCount = useMemo(
@@ -239,35 +351,47 @@ export function MadridMapScreen() {
               <MapContainer
                 center={MADRID_CENTER}
                 zoom={DEFAULT_MAP_ZOOM}
-                minZoom={11}
+                minZoom={9}
                 maxZoom={19}
                 zoomControl={false}
                 zoomSnap={0.5}
                 zoomDelta={1}
-                wheelPxPerZoomLevel={45}
+                wheelPxPerZoomLevel={38}
                 wheelDebounceTime={20}
                 zoomAnimation
                 zoomAnimationThreshold={4}
                 fadeAnimation
                 markerZoomAnimation
                 inertia
-                inertiaDeceleration={2400}
+                inertiaDeceleration={3200}
+                easeLinearity={0.18}
+                bounceAtZoomLimits={false}
                 preferCanvas={false}
                 style={{ height: "100%", width: "100%" }}
               >
                 <FixLeafletIcons />
 
                 {/* Premium dark-gray base — CartoDB Dark Matter + CSS filter lifts it
-                    to a clean premium gray (see globals.css → .leaflet-tile-pane). */}
+                    to a clean premium gray (see globals.css → .leaflet-tile-pane).
+                    Aggressive keepBuffer (10) pre-fetches a wide ring of tiles
+                    around the viewport so fast pan/zoom doesn't hit cold cache. */}
+                {/* updateWhenIdle={false} → tiles se piden mientras paneas,
+                    no sólo cuando paras. Es lo que mata los "cuadros gris"
+                    al mover rápido. updateWhenZooming sigue en false porque
+                    pedir tiles a mitad de zoom-animation devuelve tiles a
+                    escala equivocada (feo). keepBuffer alto pre-carga un
+                    anillo ancho fuera del viewport. */}
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> · <a href="https://carto.com/attributions">CARTO</a>'
-                  url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png"
+                  url="https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png"
                   subdomains={["a", "b", "c", "d"]}
                   maxZoom={19}
                   maxNativeZoom={19}
-                  keepBuffer={6}
+                  keepBuffer={12}
+                  updateInterval={60}
                   updateWhenZooming={false}
-                  updateWhenIdle={true}
+                  updateWhenIdle={false}
+                  crossOrigin="anonymous"
                 />
 
                 {/* Capa unificada de labels (calles + distritos + barrios) —
@@ -277,76 +401,35 @@ export function MadridMapScreen() {
                     duplicación de nombres. */}
                 <MapLabelsLayer />
 
-                {/* Marker Clustering */}
+                {/* Marker Clustering — iconCreateFunction es estable
+                    (módulo) para evitar reinicialización del cluster. */}
                 <MarkerClusterGroup
                   chunkedLoading
                   maxClusterRadius={80}
-                  iconCreateFunction={(cluster: { getChildCount: () => number }) => {
-                    const count = cluster.getChildCount();
-                    const size = count > 100 ? 54 : count > 50 ? 48 : 42;
-                    return L.divIcon({
-                      html: `
-                        <div style="
-                          position: relative;
-                          width: ${size}px;
-                          height: ${size}px;
-                          display: flex;
-                          align-items: center;
-                          justify-content: center;
-                        ">
-                          <div style="
-                            position: absolute;
-                            inset: -10px;
-                            background: #8eff71;
-                            border-radius: 50%;
-                            opacity: 0.18;
-                            filter: blur(12px);
-                          "></div>
-                          <div style="
-                            position: absolute;
-                            inset: 0;
-                            background: radial-gradient(circle at 30% 28%, #a8ff8c 0%, #8eff71 55%, #5cd13d 100%);
-                            border: 1.75px solid rgba(255, 255, 255, 0.92);
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            font-weight: 700;
-                            color: #0d2400;
-                            font-size: ${size > 46 ? 16 : 14}px;
-                            box-shadow:
-                              0 12px 28px -8px rgba(0, 0, 0, 0.6),
-                              0 4px 10px rgba(0, 0, 0, 0.35),
-                              inset 0 1px 0 rgba(255, 255, 255, 0.4),
-                              inset 0 -2px 6px rgba(0, 0, 0, 0.18);
-                            font-family: var(--font-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-                            letter-spacing: -0.02em;
-                          ">
-                            ${count}
-                          </div>
-                        </div>
-                      `,
-                      iconSize: [size, size],
-                      iconAnchor: [size / 2, size / 2],
-                      className: "cluster-icon",
-                    });
-                  }}
+                  iconCreateFunction={clusterIconCreate}
                 >
-                  {/* Individual Court Markers */}
+                  {/* Individual Court Markers — pasamos primitivas (lat,
+                      lng, players) y un handler estable para que React.memo
+                      pueda hacer bail-out en cada update de realtime. */}
                   {filteredCourts.map((c) => (
                     <CourtMarker
                       key={c.id}
-                      position={[c.latitude, c.longitude]}
+                      courtId={c.id}
+                      lat={c.latitude}
+                      lng={c.longitude}
                       name={c.name}
-                      stats={statsByCourt[c.id]}
+                      players={statsByCourt[c.id]?.players_going ?? 0}
                       selected={selected?.id === c.id}
-                      onClick={() => setSelected(c)}
+                      onSelect={handleSelectCourt}
                     />
                   ))}
                 </MarkerClusterGroup>
 
                 {/* Recenter Button */}
                 <RecenterButton target={userPos} />
+
+                {/* Programmatic fly-to from the search bar */}
+                <FlyToController target={flyTarget} onConsumed={handleFlyConsumed} />
               </MapContainer>
 
               {/* Premium depth — subtle vignette + top fade for immersion */}
@@ -362,8 +445,8 @@ export function MadridMapScreen() {
 
             {/* Live Players Counter — Madrid (etiqueta LIVE minimalista pegada al borde izquierdo) */}
             <div
-              className={`absolute top-3 left-0 z-[420] pointer-events-none transition-opacity duration-200 ${
-                mapFilters.isOpen ? "opacity-0" : "opacity-100"
+              className={`absolute top-3 left-0 z-[420] pointer-events-none transition-opacity duration-75 ${
+                mapFilters.isOpen || searchOpen ? "opacity-0" : "opacity-100"
               }`}
             >
               <div className="flex items-center gap-1.5 bg-[rgba(14,14,14,0.82)] backdrop-blur-md pl-2 pr-2.5 py-1 border border-l-0 border-primary/50 shadow-[0_0_10px_-3px_rgba(142,255,113,0.55)]">
@@ -393,27 +476,6 @@ export function MadridMapScreen() {
               availableDistricts={availableDistricts}
               activeFilterCount={mapFilters.activeFilterCount}
             />
-
-            {/* Filters Toggle Button */}
-            {!mapFilters.isOpen && (
-              <button
-                onClick={() => mapFilters.setIsOpen(true)}
-                className="absolute top-3 right-4 z-[420] flex items-center gap-1.5 bg-[rgba(14,14,14,0.72)] backdrop-blur-md px-3 py-1.5 border border-primary/40 rounded-full shadow-[0_0_12px_-4px_rgba(142,255,113,0.35)] hover:border-primary/70 transition-all active:scale-95"
-                title="Abrir filtros"
-              >
-                <svg className="w-3 h-3 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-                <span className="font-label text-[9px] text-on-surface-variant/80 uppercase tracking-[0.22em] leading-none">
-                  filtros
-                </span>
-                {mapFilters.activeFilterCount > 0 && (
-                  <span className="font-headline text-[11px] font-bold leading-none text-primary tabular-nums">
-                    {mapFilters.activeFilterCount}
-                  </span>
-                )}
-              </button>
-            )}
 
             {/* Court Detail Sheet */}
             {selected && (

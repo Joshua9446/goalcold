@@ -293,9 +293,13 @@ body::before {
    Premium map styling — premium dark gray (not pure black)
    ───────────────────────────────────────────────────────────── */
 
-/* Map canvas base — a lifted dark gray, never pure black */
+/* Map canvas base — chosen to match the *post-filter* mid-tone of the
+   tile pane (brightness 2.25 + slight cool hue). Matching this color
+   makes un-loaded tile areas blend with loaded ones → no visible
+   "flash" of dark void when panning into a region the CDN hasn't
+   served yet. Re-tune if you change the tile-pane filter below. */
 .leaflet-container {
-  background: #16191e !important;
+  background: #6a7180 !important;
   font-family: var(--font-body), system-ui, sans-serif !important;
   outline: none !important;
   cursor: grab;
@@ -305,15 +309,30 @@ body::before {
   cursor: grabbing;
 }
 
-/* Tile pane — lift CartoDB dark tiles into a premium gray range.
-   Kept conservative so high-zoom buildings/asphalt don't bloom to white. */
+/* Tile pane — filter aplicado AL PANE (no por-tile). Razón: per-tile filter
+   con will-change: filter promueve cada tile a su propia capa de compositor;
+   en zoom fraccional las tiles tienen posiciones con subpíxeles y entre las
+   capas aparecen micro-costuras que dejan ver el background gris-azul del
+   leaflet-container → cuadrícula visible. Filter en pane = una sola capa
+   filtrada = sin costuras. Mantenemos will-change: transform + translateZ
+   para que el pane viva en su propia capa GPU. */
 .leaflet-tile-pane {
-  filter: brightness(1.1) contrast(0.96) saturate(1.0) hue-rotate(-4deg);
+  filter: brightness(2.25) contrast(0.92) saturate(0.88) hue-rotate(-6deg);
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Labels pane — misma estrategia. Filter al pane completo. */
+.leaflet-map-labels-pane {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 /* Snappier tile crossfade when zooming */
 .leaflet-tile {
-  transition: opacity 140ms ease-out;
+  transition: opacity 110ms ease-out;
   image-rendering: -webkit-optimize-contrast;
 }
 
@@ -321,9 +340,9 @@ body::before {
   will-change: opacity;
 }
 
-/* Faster leaflet zoom animation (default is 250ms) */
+/* Faster leaflet zoom animation (default is 250ms) — 130ms feels native */
 .leaflet-zoom-anim .leaflet-zoom-animated {
-  transition: transform 160ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+  transition: transform 130ms cubic-bezier(0.25, 0.1, 0.25, 1) !important;
   will-change: transform;
 }
 
@@ -383,8 +402,8 @@ body::before {
   background:
     radial-gradient(
       ellipse at 50% 45%,
-      transparent 55%,
-      rgba(0, 0, 0, 0.22) 100%
+      transparent 60%,
+      rgba(0, 0, 0, 0.15) 100%
     );
 }
 
@@ -414,18 +433,18 @@ body::before {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Capa unificada de labels (CartoDB dark_only_labels) — calles,
-   barrios y distritos en una sola fuente, sin duplicación.
-   La opacidad la controla MapLabelsLayer por zoom; aquí solo
-   suavizamos el color para integrar los labels en el palette
-   premium del mapa (no blanco puro, no contrastado).
-   Las canchas siempre deben dominar visualmente: los labels son
-   contexto, no protagonista.
+   Capa unificada de labels (CartoDB dark_only_labels). Tonemap
+   integrado al palette del mapa — aplicado por-tile (no en el
+   pane) para que la composición GPU se mantenga estable durante
+   pan/zoom y los tiles nuevos no provoquen reflashes.
    ───────────────────────────────────────────────────────────── */
 .leaflet-pane.leaflet-map-labels-pane {
-  filter: brightness(0.92) contrast(0.85) saturate(0.55);
   transition: opacity 280ms cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: opacity;
+  will-change: opacity, transform;
+}
+
+.leaflet-pane.leaflet-map-labels-pane {
+  filter: brightness(0.92) contrast(0.85) saturate(0.55);
 }
 
 .leaflet-pane.leaflet-map-labels-pane .leaflet-tile {
@@ -449,6 +468,320 @@ body::before {
     transparent 100%
   );
   animation: loaderSweep 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Auth screen — premium polish (scoped, auth-* only)
+   ───────────────────────────────────────────────────────────── */
+@keyframes authPanelEnter {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes authFieldEnter {
+  0%   { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes authErrorIn {
+  0%   { opacity: 0; transform: translateY(-6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes authOrbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(24px, -18px) scale(1.05); }
+}
+@keyframes authShine {
+  0%        { transform: translateX(-140%) skewX(-22deg); }
+  60%, 100% { transform: translateX(280%)  skewX(-22deg); }
+}
+
+.auth-panel-enter { animation: authPanelEnter 560ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-field-enter { animation: authFieldEnter 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.auth-error-in    { animation: authErrorIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+.auth-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  pointer-events: none;
+}
+.auth-orb-primary   { background: rgba(142, 255, 113, 0.22); animation: authOrbFloat 12s ease-in-out infinite; }
+.auth-orb-secondary { background: rgba(255, 152, 0, 0.18);   animation: authOrbFloat 14s ease-in-out infinite reverse; }
+
+/* Auth form card — lifted from the page surface so credentials read
+   as their own panel, while keeping the dark/urban/premium tone.
+   Stack: top sheen (lifted edge) + neutral base + soft inner highlight
+   + drop shadow. Scoped to auth — does not touch .stadium-panel used
+   elsewhere in the app. */
+.auth-card {
+  position: relative;
+  background:
+    /* Top "stadium-light" sheen */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 45%),
+    /* Bottom soft fade for grounding */
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.10) 100%),
+    /* Lifted neutral base — brighter than any surface-container token,
+       compositing with body orbs through the blur for a true glass feel */
+    rgba(52, 50, 50, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  box-shadow:
+    0 40px 80px -32px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+
+/* Auth input fields — lifted glass surface. The field reads as its
+   own panel ABOVE the auth-card (not carved into it), so it stands
+   out cleanly on the dark background. Top highlight = light catching
+   the leading edge; subtle drop shadow grounds it. */
+.auth-field {
+  position: relative;
+  background:
+    /* Top stadium-light sheen */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    /* Crisp inner highlight on top edge (the "lifted glass" cue) */
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    /* Soft inner darkening on bottom to round the glass form */
+    inset 0 -10px 18px -10px rgba(0, 0, 0, 0.35),
+    /* Outer separation from the card */
+    0 4px 12px -4px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(8px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  transition:
+    border-color 220ms ease,
+    box-shadow 240ms ease,
+    background 240ms ease,
+    transform 200ms ease;
+}
+.auth-field:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -10px 18px -10px rgba(0, 0, 0, 0.35),
+    0 6px 16px -6px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.auth-field:focus-within,
+.auth-field[data-open="true"] {
+  border-color: rgba(142, 255, 113, 0.65);
+  background:
+    linear-gradient(180deg, rgba(142, 255, 113, 0.10) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(142, 255, 113, 0.04) 100%);
+  box-shadow:
+    /* Primary halo ring */
+    0 0 0 4px rgba(142, 255, 113, 0.16),
+    /* Primary-tinted top edge */
+    inset 0 1px 0 rgba(142, 255, 113, 0.32),
+    inset 0 -10px 22px -10px rgba(0, 0, 0, 0.3),
+    /* Outer neon glow lifts the field off the card */
+    0 10px 30px -8px rgba(142, 255, 113, 0.35),
+    0 1px 0 rgba(142, 255, 113, 0.08);
+}
+.auth-field:has(input:disabled),
+.auth-field:has(select:disabled),
+.auth-field:disabled {
+  opacity: 0.55;
+}
+
+/* Tiny accent rail on the left edge — lights up on focus, like a
+   stadium scoreboard tally. Decorative only. */
+.auth-field::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: rgba(142, 255, 113, 0);
+  transition: background 220ms ease, box-shadow 220ms ease;
+}
+.auth-field:focus-within::before,
+.auth-field[data-open="true"]::before {
+  background: linear-gradient(180deg, rgba(142, 255, 113, 1), rgba(142, 255, 113, 0.3));
+  box-shadow: 0 0 12px rgba(142, 255, 113, 0.7);
+}
+
+/* District picker panel — premium glass panel rendered INLINE below
+   the trigger. It owns its space in the form flow, so the fields below
+   slide down when it opens — no overlap, no z-index conflicts. */
+@keyframes districtPopIn {
+  0%   { opacity: 0; max-height: 0; transform: translateY(-4px); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; max-height: 340px; transform: translateY(0); }
+}
+.district-pop {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%),
+    rgba(16, 15, 15, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 50px -18px rgba(0, 0, 0, 0.7),
+    0 6px 18px -8px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform-origin: top center;
+  animation: districtPopIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Custom scrollbar inside the popover — thin and on-brand */
+.district-pop ::-webkit-scrollbar { width: 6px; }
+.district-pop ::-webkit-scrollbar-track { background: transparent; }
+.district-pop ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+}
+.district-pop ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); }
+
+.auth-google-btn { position: relative; overflow: hidden; isolation: isolate; }
+.auth-google-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(14, 14, 14, 0.10) 50%, transparent);
+  animation: authShine 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   GOALCALL wordmark — "stadium broadcast" treatment.
+   Metallic gradient PER LETTER (each letter catches cenital light
+   independently). GSAP animates the wave that ripples through letters
+   plus the intro stagger — see WordmarkLockup. CSS only handles the
+   static fill, the parent breathing glow, the overhead spotlight and
+   the pitch-line beneath.
+   ───────────────────────────────────────────────────────────── */
+.wordmark-fire {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  white-space: nowrap;
+  filter:
+    drop-shadow(0 0 14px rgba(142, 255, 113, 0.30))
+    drop-shadow(0 4px 14px rgba(0, 0, 0, 0.5));
+  animation: wordmarkStadiumBreathe 6s ease-in-out infinite;
+}
+
+/* Each letter has its own metallic vertical gradient — light catches
+   the top edge per-letter, base sits in field-green. GSAP toggles
+   transform/filter on these spans for the wave effect. */
+.wordmark-fire-letter {
+  display: inline-block;
+  background: linear-gradient(
+    180deg,
+    #f4ffea 0%,
+    #d4ffc4 18%,
+    #b6ff9d 38%,
+    #8eff71 62%,
+    #59c83f 88%,
+    #3a8c25 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: transform, filter;
+}
+
+/* Brand-dot needs an explicit fill — adjacent letter spans use
+   color:transparent, so currentColor would otherwise be invisible. */
+.wordmark-fire .brand-dot {
+  background: #8eff71;
+  will-change: transform;
+}
+
+/* Overhead stadium spotlight — single soft cone of light above */
+.wordmark-fire::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -110%;
+  height: 130%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 55% 100% at 50% 100%,
+    rgba(142, 255, 113, 0.18) 0%,
+    rgba(142, 255, 113, 0.08) 35%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  animation: wordmarkStadiumLight 7s ease-in-out infinite;
+}
+
+/* Pitch-line below — thin glowing horizontal rule, like a TV broadcast bar */
+.wordmark-fire::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  height: 1.5px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(142, 255, 113, 0.08) 12%,
+    rgba(142, 255, 113, 0.6) 50%,
+    rgba(142, 255, 113, 0.08) 88%,
+    transparent 100%
+  );
+  box-shadow:
+    0 0 6px rgba(142, 255, 113, 0.5),
+    0 0 14px rgba(142, 255, 113, 0.25);
+}
+
+@keyframes wordmarkStadiumBreathe {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 14px rgba(142, 255, 113, 0.30))
+      drop-shadow(0 4px 14px rgba(0, 0, 0, 0.5));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 22px rgba(142, 255, 113, 0.45))
+      drop-shadow(0 4px 16px rgba(0, 0, 0, 0.5));
+  }
+}
+
+@keyframes wordmarkStadiumLight {
+  0%, 100% { opacity: 0.7; transform: scaleX(1); }
+  50%      { opacity: 1;   transform: scaleX(1.06); }
+}
+
+/* (shine sweep keyframes removed — GSAP wave handles per-letter shine) */
+
+/* Wordmark brand-dot — the signature element between GOAL and CALL.
+   Scales with the parent font-size (em units), sits on the baseline mid-cap,
+   with a soft halo and a faint pulse to read as a live/heartbeat mark. */
+@keyframes brandDotPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(142, 255, 113, 0.55), 0 0 18px rgba(142, 255, 113, 0.6); }
+  50%      { box-shadow: 0 0 0 0.18em rgba(142, 255, 113, 0), 0 0 22px rgba(142, 255, 113, 0.85); }
+}
+.brand-dot {
+  display: inline-block;
+  width: 0.20em;
+  height: 0.20em;
+  margin: 0 0.18em;
+  vertical-align: 0.34em;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: brandDotPulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Serial strip rule — short primary-tinted line used inside the lockup */
+.brand-rule {
+  display: inline-block;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(142, 255, 113, 0.6), rgba(142, 255, 113, 0));
+}
+.brand-rule-r {
+  background: linear-gradient(270deg, rgba(142, 255, 113, 0.6), rgba(142, 255, 113, 0));
 }
 
 /* Material Symbols defaults */

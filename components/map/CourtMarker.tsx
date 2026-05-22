@@ -1,50 +1,61 @@
 "use client";
 
-import type { CourtStats } from "@/types/stats";
 import { activityColor, activityIcon, activityLevel } from "@/utils/activity";
 import L from "leaflet";
+import { memo, useCallback, useMemo } from "react";
 import { Marker, Tooltip } from "react-leaflet";
 
-export function CourtMarker({
-  position,
-  name,
-  stats,
-  selected,
-  onClick,
-}: {
-  position: [number, number];
+type Props = {
+  courtId: string;
+  lat: number;
+  lng: number;
   name: string;
-  stats: CourtStats | undefined;
+  players: number;
   selected: boolean;
-  onClick: () => void;
-}) {
-  const players = stats?.players_going ?? 0;
-  const level = activityLevel(players);
-  const color = activityColor(level);
-  const icon = activityIcon(level);
-  const hot = players >= 8;
+  onSelect: (courtId: string) => void;
+};
 
-  // Scale based on activity - more players = bigger marker
-  let size = 36;
-  let fontSize = 16;
+function CourtMarkerComponent({
+  courtId,
+  lat,
+  lng,
+  name,
+  players,
+  selected,
+  onSelect,
+}: Props) {
+  const position = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
 
-  if (players >= 13) {
-    size = 52;
-    fontSize = 24;
-  } else if (players >= 8) {
-    size = 48;
-    fontSize = 20;
-  } else if (players >= 4) {
-    size = 42;
-    fontSize = 18;
-  }
+  // El divIcon solo depende de aquello que altera su HTML — players y selected.
+  // Reciclar el mismo icono entre renders es la mayor ganancia: Leaflet evita
+  // re-parsear HTML y re-pintar el DOM del marker cuando nada relevante cambió.
+  const icon = useMemo(() => {
+    const level = activityLevel(players);
+    const color = activityColor(level);
+    const ic = activityIcon(level);
+    const hot = players >= 8;
 
-  const ringColor = "rgba(255, 255, 255, 0.92)";
-  const borderWidth = selected ? 2.5 : 1.75;
+    let size = 36;
+    let fontSize = 16;
 
-  const icon_el = L.divIcon({
-    className: hot ? "marker-hot" : "",
-    html: `
+    if (players >= 13) {
+      size = 52;
+      fontSize = 24;
+    } else if (players >= 8) {
+      size = 48;
+      fontSize = 20;
+    } else if (players >= 4) {
+      size = 42;
+      fontSize = 18;
+    }
+
+    const ringColor = "rgba(255, 255, 255, 0.92)";
+    const borderWidth = selected ? 2.5 : 1.75;
+    const glowAlpha = hot ? "48" : "28";
+
+    return L.divIcon({
+      className: hot ? "marker-hot" : "",
+      html: `
       <div style="
         position: relative;
         width: ${size}px;
@@ -53,16 +64,6 @@ export function CourtMarker({
         align-items: center;
         justify-content: center;
       ">
-        <!-- Outer glow -->
-        <div style="
-          position: absolute;
-          inset: -10px;
-          background: ${color};
-          border-radius: 50%;
-          opacity: ${hot ? 0.22 : 0.14};
-          filter: blur(12px);
-        "></div>
-
         ${
           hot
             ? `<div style="
@@ -72,11 +73,12 @@ export function CourtMarker({
                 border: 2px solid ${color};
                 opacity: 0.55;
                 animation: markerPulseRing 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                will-change: transform, opacity;
               "></div>`
             : ""
         }
 
-        <!-- Main marker disk -->
+        <!-- Main marker disk (glow folded into box-shadow) -->
         <div style="
           position: absolute;
           inset: 0;
@@ -90,6 +92,7 @@ export function CourtMarker({
           font-weight: 700;
           font-family: var(--font-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
           box-shadow:
+            0 0 26px 2px ${color}${glowAlpha},
             0 10px 24px -6px rgba(0, 0, 0, 0.55),
             0 3px 8px rgba(0, 0, 0, 0.35),
             0 0 0 ${selected ? 4 : 0}px ${color}33,
@@ -98,7 +101,7 @@ export function CourtMarker({
           transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
                       box-shadow 220ms ease;
           cursor: pointer;
-          transform: ${selected ? "scale(1.08)" : "scale(1)"};
+          transform: ${selected ? "scale(1.08)" : "scale(1)"} translateZ(0);
         ">
           <div style="
             position: relative;
@@ -108,23 +111,22 @@ export function CourtMarker({
             line-height: 1;
             text-shadow: 0 1px 1.5px rgba(255, 255, 255, 0.25);
           ">
-            ${hot ? icon : String(players).padStart(2, "0")}
+            ${hot ? ic : String(players).padStart(2, "0")}
           </div>
         </div>
       </div>
     `,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    });
+  }, [players, selected]);
+
+  const handleClick = useCallback(() => onSelect(courtId), [courtId, onSelect]);
+
+  const eventHandlers = useMemo(() => ({ click: handleClick }), [handleClick]);
 
   return (
-    <Marker
-      position={position}
-      icon={icon_el}
-      eventHandlers={{
-        click: onClick,
-      }}
-    >
+    <Marker position={position} icon={icon} eventHandlers={eventHandlers}>
       <Tooltip direction="top" offset={[0, -12]} opacity={1}>
         <div className="flex flex-col gap-0.5">
           <div className="text-[12.5px] font-semibold tracking-tight text-white">
@@ -139,3 +141,4 @@ export function CourtMarker({
   );
 }
 
+export const CourtMarker = memo(CourtMarkerComponent);

@@ -8,12 +8,17 @@
 // ============================================================================
 // HEARTBEAT & PRESENCE
 // ============================================================================
+//
+// Heartbeat is no longer required to keep a plan "alive". The lifecycle is now
+// purely time-based (see TIER START DELAYS + PLAN_VALIDITY_MIN below). The
+// constants stay exported because some code still references them for soft
+// "user is engaged" signals.
 
-/** Interval (ms) between client heartbeats to track player presence */
-export const HEARTBEAT_INTERVAL_MS = 90 * 1000; // 90 seconds — stricter real-time signal
+/** Interval (ms) between client heartbeats — kept for future presence features. */
+export const HEARTBEAT_INTERVAL_MS = 90 * 1000;
 
-/** Player is considered inactive if last_seen is older than this (ms) */
-export const PLAYER_INACTIVE_AFTER_MS = 5 * 60 * 1000; // 5 minutes (was 10)
+/** Legacy presence ceiling — no longer used by lifecycle. Kept for safety nets. */
+export const PLAYER_INACTIVE_AFTER_MS = 5 * 60 * 1000;
 
 // ============================================================================
 // REAL-TIME INTENT TIERS (NOW / SOON / LATER)
@@ -31,8 +36,31 @@ export const INTENT_LATER_MAX_MIN = 120;
 /** Window before arrival_time at which an INCOMING plan becomes IMMINENT/ACTIVE (minutes) */
 export const IMMINENT_WINDOW_MIN = 15;
 
-/** Grace period after arrival_time during which the user is still considered present (minutes) */
+/** Legacy grace period — no longer used by lifecycle. Kept for back-compat. */
 export const ACTIVE_AFTER_ARRIVAL_MIN = 30;
+
+// ============================================================================
+// TIME-BASED LIFECYCLE (trust the user — no heartbeat gating)
+// ============================================================================
+//
+// A plan goes through two phases anchored to created_at:
+//   1. WAITING  → counter NOT counted on the court yet (0 → start delay)
+//   2. ACTIVE   → counter counted (start delay → start delay + PLAN_VALIDITY_MIN)
+//   3. EXPIRED  → auto-removed (past the validity window)
+//
+// Each tier has its own start-delay relative to created_at:
+
+/** "Ahora" — user is at the court right now. Counts immediately. */
+export const INTENT_NOW_START_DELAY_MIN = 0;
+
+/** "Pronto" — counter starts 15 minutes after creation. */
+export const INTENT_SOON_START_DELAY_MIN = 15;
+
+/** "Luego" — counter starts 60 minutes after creation. */
+export const INTENT_LATER_START_DELAY_MIN = 60;
+
+/** Once a plan enters its ACTIVE phase, it counts on the court for this long. */
+export const PLAN_VALIDITY_MIN = 120; // 2 hours
 
 // ============================================================================
 // COURT ACTIVITY DETECTION
@@ -95,14 +123,50 @@ export const USER_AGE_MIN = 10;
 /** Maximum user age allowed in the system */
 export const USER_AGE_MAX = 80;
 
-/** Madrid districts - used for user profile and court filtering */
+/**
+ * Districts covered by the app — all 21 distritos oficiales of Madrid
+ * municipio plus the 14 municipios of Comunidad de Madrid that contain
+ * courts in our dataset. Used for the signup district picker and any
+ * profile/filtering UI. `region` lets the picker group them.
+ */
 export const MADRID_DISTRICTS = [
-  { code: "01", name: "Centro" },
-  { code: "02", name: "Arganzuela" },
-  { code: "03", name: "Retiro" },
-  { code: "04", name: "Salamanca" },
-  { code: "05", name: "Chamartín" },
-  { code: "06", name: "Tetuán" },
+  // Madrid municipio · 21 distritos oficiales
+  { code: "01", name: "Centro", region: "madrid" },
+  { code: "02", name: "Arganzuela", region: "madrid" },
+  { code: "03", name: "Retiro", region: "madrid" },
+  { code: "04", name: "Salamanca", region: "madrid" },
+  { code: "05", name: "Chamartín", region: "madrid" },
+  { code: "06", name: "Tetuán", region: "madrid" },
+  { code: "07", name: "Chamberí", region: "madrid" },
+  { code: "08", name: "Fuencarral-El Pardo", region: "madrid" },
+  { code: "09", name: "Moncloa-Aravaca", region: "madrid" },
+  { code: "10", name: "Latina", region: "madrid" },
+  { code: "11", name: "Carabanchel", region: "madrid" },
+  { code: "12", name: "Usera", region: "madrid" },
+  { code: "13", name: "Puente de Vallecas", region: "madrid" },
+  { code: "14", name: "Moratalaz", region: "madrid" },
+  { code: "15", name: "Ciudad Lineal", region: "madrid" },
+  { code: "16", name: "Hortaleza", region: "madrid" },
+  { code: "17", name: "Villaverde", region: "madrid" },
+  { code: "18", name: "Villa de Vallecas", region: "madrid" },
+  { code: "19", name: "Vicálvaro", region: "madrid" },
+  { code: "20", name: "San Blas-Canillejas", region: "madrid" },
+  { code: "21", name: "Barajas", region: "madrid" },
+  // Comunidad de Madrid · municipios con pistas en el dataset
+  { code: "m-alcobendas", name: "Alcobendas", region: "comunidad" },
+  { code: "m-alcorcon", name: "Alcorcón", region: "comunidad" },
+  { code: "m-boadilla", name: "Boadilla del Monte", region: "comunidad" },
+  { code: "m-coslada", name: "Coslada", region: "comunidad" },
+  { code: "m-getafe", name: "Getafe", region: "comunidad" },
+  { code: "m-leganes", name: "Leganés", region: "comunidad" },
+  { code: "m-majadahonda", name: "Majadahonda", region: "comunidad" },
+  { code: "m-mostoles", name: "Móstoles", region: "comunidad" },
+  { code: "m-paracuellos", name: "Paracuellos de Jarama", region: "comunidad" },
+  { code: "m-pozuelo", name: "Pozuelo de Alarcón", region: "comunidad" },
+  { code: "m-rivas", name: "Rivas-Vaciamadrid", region: "comunidad" },
+  { code: "m-rozas", name: "Las Rozas de Madrid", region: "comunidad" },
+  { code: "m-sanfernando", name: "San Fernando de Henares", region: "comunidad" },
+  { code: "m-sansebastian", name: "San Sebastián de los Reyes", region: "comunidad" },
 ] as const;
 
 // ============================================================================

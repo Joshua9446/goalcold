@@ -39,8 +39,42 @@ export async function signUpWithEmail(params: {
     password,
     options: {
       data: { name, age, district },
+      emailRedirectTo: `${window.location.origin}/auth/callback?next=/map`,
     },
   });
   if (error) throw error;
-  return data;
+
+  // Supabase hides "email already registered" by returning a fake user with
+  // an empty identities array (and no session). Surfacing this lets the UI
+  // offer login / password reset instead of pretending the signup worked.
+  const alreadyRegistered =
+    !!data.user && (data.user.identities?.length ?? 0) === 0;
+  const needsConfirmation = !data.session && !!data.user && !alreadyRegistered;
+  return { ...data, needsConfirmation, alreadyRegistered };
+}
+
+export async function resendConfirmationEmail(email: string) {
+  const supabase = supabaseBrowser();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: {
+      emailRedirectTo: `${window.location.origin}/auth/callback?next=/map`,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function requestPasswordReset(email: string) {
+  const supabase = supabaseBrowser();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
+  });
+  if (error) throw error;
+}
+
+export async function updatePassword(newPassword: string) {
+  const supabase = supabaseBrowser();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw error;
 }

@@ -23,6 +23,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="dark h-full antialiased">
+      <head>
+        {/* Warm up the CartoDB CDN connections before the map mounts.
+            Saves ~100-300ms on the first tile request of every subdomain
+            (DNS + TLS handshake done in parallel with React hydration). */}
+        <link rel="preconnect" href="https://a.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://b.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://c.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://d.basemaps.cartocdn.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://basemaps.cartocdn.com" />
+      </head>
       <body className="min-h-full flex flex-col selection:bg-primary selection:text-on-primary-container">
         <ToastProvider>
           {children}

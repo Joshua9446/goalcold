@@ -43,7 +43,7 @@ export function CourtCard({
         style={{ borderLeftColor: color }}
       >
         <div className="flex items-start justify-between mb-1">
-          <div className="font-headline text-sm font-bold uppercase flex-1 truncate">
+          <div className="font-headline text-sm font-bold uppercase flex-1 leading-snug line-clamp-2 [text-wrap:balance]">
             {court.name}
           </div>
           {distance !== undefined && (
@@ -75,8 +75,10 @@ export function CourtCard({
         style={{ borderLeftColor: color }}
       >
         <div className="flex items-start justify-between">
-          <div>
-            <h3 className="font-headline text-sm font-bold uppercase">{court.name}</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-headline text-sm font-bold uppercase leading-snug line-clamp-2 [text-wrap:balance]">
+              {court.name}
+            </h3>
             <p className="font-label text-xs text-outline-variant uppercase tracking-widest mt-1">
               {court.district || "Madrid"}
             </p>
@@ -141,7 +143,9 @@ export function CourtCard({
       style={{ borderLeftColor: color }}
     >
       <div className="flex items-start justify-between mb-2">
-        <h3 className="font-headline text-sm font-bold uppercase flex-1">{court.name}</h3>
+        <h3 className="font-headline text-sm font-bold uppercase flex-1 leading-snug line-clamp-2 [text-wrap:balance]">
+          {court.name}
+        </h3>
         {distance !== undefined && (
           <span className="font-label text-[8px] uppercase tracking-widest text-primary font-bold whitespace-nowrap ml-2">
             {distance < 1 ? `${Math.round(distance * 1000)}m` : `${distance.toFixed(1)}km`}
