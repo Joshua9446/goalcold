@@ -5,7 +5,10 @@ create extension if not exists "pgcrypto";
 
 -- Tables
 create table if not exists public.users (
-  id uuid primary key,
+  -- FK + cascade: profile lifetime is tied to the auth user, so deleting an
+  -- auth user removes its profile and we never get orphaned rows that would
+  -- collide with the email unique constraint on a later signup.
+  id uuid primary key references auth.users(id) on delete cascade,
   name text,
   email text unique,
   age int,
@@ -55,6 +58,12 @@ begin
     name = coalesce(excluded.name, public.users.name),
     age = coalesce(excluded.age, public.users.age);
   return new;
+exception
+  -- A profile-sync hiccup must NEVER abort the auth signup. ensureUserProfile()
+  -- reconciles the row on the first authenticated request.
+  when others then
+    raise warning 'handle_new_auth_user failed for %: %', new.id, sqlerrm;
+    return new;
 end;
 $$;
 

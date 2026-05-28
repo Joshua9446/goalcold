@@ -86,7 +86,7 @@ The `/activity` screen lists trending courts sorted by player count, with distri
 
 ### Shell
 - `TopBar`, `BottomNav` (Mapa / Actividad / Amigos / Perfil), `ToastContainer`.
-- `AuthGate` protects the `(main)` route group.
+- `proxy.ts` protects the `(main)` route group server-side (validates the Supabase session cookie via `@supabase/ssr`). `AuthGate` is now a thin client layer that backfills the user profile + keeps a fallback redirect.
 
 ---
 
@@ -97,7 +97,7 @@ The `/activity` screen lists trending courts sorted by player count, with distri
 | Frontend         | Next.js 16 (App Router), React 19, TypeScript 5, Tailwind CSS v4   |
 | Map              | React Leaflet 5, `react-leaflet-cluster`, OpenStreetMap            |
 | Backend / DB     | Supabase (PostgreSQL + Realtime)                                   |
-| Auth             | Supabase Auth (Google OAuth + email/password)                      |
+| Auth             | Supabase Auth (Google OAuth + email/password) via `@supabase/ssr` (cookie sessions + `proxy.ts` server gate) |
 | Icons            | `lucide-react`                                                     |
 | Data ingestion   | Overpass API via `scripts/importCourtsMadrid.ts` (tsx)             |
 | Deployment       | Vercel                                                             |
@@ -109,7 +109,7 @@ The `/activity` screen lists trending courts sorted by player count, with distri
 ```
 app/                       Next.js App Router routes
   (auth)/login/            Login page (unprotected)
-  (main)/                  AuthGate-protected route group
+  (main)/                  proxy-protected route group (server-side gate)
     map/                   Main interactive map
     activity/              Trending courts
     profile/ + profile/edit

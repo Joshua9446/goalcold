@@ -19,6 +19,7 @@ Open `http://localhost:3000`.
    - [scripts/supabase.sql](scripts/supabase.sql) — core schema (`users`, `courts`, `plans`), RLS, the `handle_new_auth_user` trigger, and the `supabase_realtime` publication.
    - [scripts/migration_gamification.sql](scripts/migration_gamification.sql) — adds streak/check-in columns and (optionally) the achievements tables.
    - [scripts/supabase_gamification_fix.sql](scripts/supabase_gamification_fix.sql) — patches for the gamification migration.
+   - [scripts/migration_auth_fk_fix.sql](scripts/migration_auth_fk_fix.sql) — ties `public.users` to `auth.users` (FK + cascade) and hardens the signup trigger. Fixes "Database error saving new user" on re-used emails. Already baked into `supabase.sql` for fresh installs; run this on existing projects.
 3. Verify in **Database → Replication** that `public.plans` is in the `supabase_realtime` publication (the SQL tries to add it automatically).
 
 ## 2. Auth providers

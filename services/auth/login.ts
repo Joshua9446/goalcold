@@ -1,13 +1,30 @@
 "use client";
 
 import { supabaseBrowser } from "@/lib/supabase";
+import { AUTH_PROVIDER_GOOGLE, FORCE_ACCOUNT_CHOOSER_KEY } from "@/utils/constants";
 
 export async function signInWithGoogle() {
   const supabase = supabaseBrowser();
+
+  // Frictionless by default: Google auto-selects the active account. But if the
+  // user just signed out, force the account chooser so they can switch accounts.
+  // (Flag is set by signOut and consumed here, exactly once.)
+  let forceChooser = false;
+  if (typeof window !== "undefined") {
+    forceChooser = window.localStorage.getItem(FORCE_ACCOUNT_CHOOSER_KEY) === "1";
+    if (forceChooser) window.localStorage.removeItem(FORCE_ACCOUNT_CHOOSER_KEY);
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider: AUTH_PROVIDER_GOOGLE,
     options: {
-      redirectTo: `${window.location.origin}/map`,
+      // Route through /auth/callback (unprotected) so the PKCE code is
+      // exchanged for a session BEFORE landing on /map. Redirecting straight
+      // to /map races AuthGate, which bounces to /login while the code is
+      // still unexchanged — and loses the ?code in the process. This matches
+      // the email confirm / password reset flows.
+      redirectTo: `${window.location.origin}/auth/callback?next=/map`,
+      ...(forceChooser ? { queryParams: { prompt: "select_account" } } : {}),
     },
   });
   if (error) throw error;

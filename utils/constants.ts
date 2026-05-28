@@ -246,6 +246,29 @@ export const ENABLE_MOCK_DATA = false;
 export const ENABLE_EXPERIMENTAL_FEATURES = false;
 
 // ============================================================================
+// AUTH PROVIDERS
+// ============================================================================
+//
+// Identity provider strings as reported by Supabase in
+// `user.identities[].provider`. Used to gate auth flows by how an account
+// signs in — e.g. blocking the password-reset flow for OAuth-only accounts
+// that never set (and must not be given) a password.
+
+/** Email + password identity. */
+export const AUTH_PROVIDER_EMAIL = "email";
+
+/** Google OAuth identity. */
+export const AUTH_PROVIDER_GOOGLE = "google";
+
+/**
+ * localStorage key set on an explicit sign-out. When present, the next Google
+ * login forces the account chooser (`prompt=select_account`) so the user can
+ * switch accounts. When absent, login stays frictionless and Google
+ * auto-selects the active account.
+ */
+export const FORCE_ACCOUNT_CHOOSER_KEY = "goalcall:force-account-chooser";
+
+// ============================================================================
 // NAVIGATION & UI LABELS
 // ============================================================================
 

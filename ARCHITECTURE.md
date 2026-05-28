@@ -12,7 +12,7 @@ goalcall/
 │   ├── (auth)/
 │   │   └── login/
 │   │       └── page.tsx
-│   ├── (main)/                       AuthGate-protected route group
+│   ├── (main)/                       proxy-protected route group (server-side)
 │   │   ├── layout.tsx                Shell (TopBar, BottomNav, AuthGate)
 │   │   ├── map/page.tsx
 │   │   ├── activity/page.tsx
@@ -22,6 +22,10 @@ goalcall/
 │   ├── layout.tsx                    Root layout (Toast provider, metadata)
 │   ├── page.tsx                      Root → /map redirect
 │   └── globals.css                   Tailwind v4 + design tokens
+│
+├── proxy.ts                          Server route guard: validates the session
+│                                     cookie (@supabase/ssr) and redirects to
+│                                     /login before protected pages render
 │
 ├── components/
 │   ├── common/                       Reusable UI primitives
@@ -43,7 +47,8 @@ goalcall/
 │   │
 │   ├── auth/
 │   │   ├── AuthPanel.tsx             Login/signup form
-│   │   └── AuthGate.tsx              Redirects to /login if unauthenticated
+│   │   └── AuthGate.tsx              Profile bootstrap + fallback redirect
+│   │                                 (primary gating lives in proxy.ts)
 │   │
 │   ├── profile/
 │   │   ├── ProfileScreen.tsx
@@ -225,10 +230,12 @@ Indexes: `plans (last_seen desc)`, `plans (court_id)`.
 
 ## Authentication
 
-- Supabase Auth: Google OAuth + email/password.
-- `AuthGate` wraps the `(main)` route group, redirecting unauthenticated users to `/login`.
-- On first login, the `handle_new_auth_user` trigger inserts a row into `public.users` (name from OAuth metadata or email prefix).
-- Client uses `lib/supabase.ts`; `useSession` exposes the current user.
+- Supabase Auth (Google OAuth + email/password) via **`@supabase/ssr`** — the session lives in **cookies**, so the server can read it.
+- **`proxy.ts`** (Next.js proxy, formerly "middleware") is the **primary route guard**: it validates the session cookie on every request and redirects unauthenticated users to `/login` *before* any protected page renders.
+- **`app/(auth)/auth/callback/route.ts`** is a server Route Handler that exchanges the OAuth/email PKCE `?code` for a session and writes the cookies, then redirects to `next`. All auth bridges (Google, email confirmation, password recovery) funnel through it.
+- `AuthGate` (in the `(main)` layout) is now a thin client layer: it backfills the profile via `ensureUserProfile` (insert-only) and keeps a fallback redirect. The real gate is the proxy; the real data guard is **RLS**.
+- On signup, the `handle_new_auth_user` trigger inserts a row into `public.users`. `public.users.id` is a FK to `auth.users(id)` `ON DELETE CASCADE`, and the trigger is resilient (a profile-sync error never blocks signup).
+- Clients use `lib/supabase.ts` (browser) and `lib/supabaseServer.ts` (server, Route Handlers/Server Components); `useSession` exposes the current user.
 
 ---
 

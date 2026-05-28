@@ -1,9 +1,19 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 let _client: SupabaseClient | null = null;
 
+/**
+ * Browser Supabase client.
+ *
+ * Backed by `@supabase/ssr`'s `createBrowserClient`, so the session lives in
+ * cookies (not localStorage) and is readable by the server — this is what lets
+ * `middleware.ts` validate the session and gate protected routes before render.
+ * The function signature is unchanged so every hook/service that calls
+ * `supabaseBrowser()` keeps working as-is.
+ */
 export function supabaseBrowser(): SupabaseClient {
   if (_client) return _client;
 
@@ -20,12 +30,7 @@ export function supabaseBrowser(): SupabaseClient {
     }
   }
 
-  _client = createClient(url ?? "http://localhost:54321", anonKey ?? "anon", {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
+  _client = createBrowserClient(url ?? "http://localhost:54321", anonKey ?? "anon", {
     realtime: { params: { eventsPerSecond: 10 } },
   });
 

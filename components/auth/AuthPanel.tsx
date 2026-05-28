@@ -495,6 +495,20 @@ export function AuthPanel() {
   const [alreadyRegisteredEmail, setAlreadyRegisteredEmail] = useState<string | null>(null);
   const [resendingExisting, setResendingExisting] = useState(false);
 
+  // Surface auth failures bubbled back from the /auth/callback route handler
+  // (e.g. an expired link or a failed code exchange), then clean the URL.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get("authError");
+    if (!authError) return;
+    setError(authError);
+    showToast(authError, "error", 4500);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("authError");
+    window.history.replaceState({}, "", url.toString());
+  }, [showToast]);
+
   async function onGoogle() {
     setError(null);
     setBusy(true);

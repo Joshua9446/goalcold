@@ -6,4 +6,9 @@ export {
   requestPasswordReset,
   updatePassword,
 } from "./login";
-export { signOut, getCurrentUser, getCurrentSession } from "./session";
+export {
+  signOut,
+  getCurrentUser,
+  getCurrentSession,
+  getIdentityProviders,
+} from "./session";
